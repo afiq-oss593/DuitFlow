@@ -1,6 +1,6 @@
 ﻿package com.duitflow.pro
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,10 +13,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -24,25 +24,25 @@ import androidx.compose.ui.unit.sp
 data class MalaysiaProvider(
     val id: String,
     val name: String,
-    val type: String, // CASH, BANK, EWALLET
+    val type: String, // BANK, EWALLET
     val shortCode: String,
     val badgeBgHex: Long,
     val badgeFgHex: Long,
+    val drawableName: String? = null,
     val isDefault: Boolean = false
 )
 
 object MalaysiaFinanceCatalog {
     val providers = listOf(
-        // 5 Akaun Default Wajib (Cash + 4 E-Wallet Berlogo)
-        MalaysiaProvider("cash", "Cash", "CASH", "RM", 0xFF10B981, 0xFF042F2E, isDefault = true),
-        MalaysiaProvider("mae", "MAE", "EWALLET", "MAE", 0xFFFFC800, 0xFF111827, isDefault = true),
-        MalaysiaProvider("tng", "Touch 'n Go eWallet", "EWALLET", "TnG", 0xFF005EB8, 0xFFFFFFFF, isDefault = true),
-        MalaysiaProvider("shopeepay", "ShopeePay", "EWALLET", "SPay", 0xFFEE4D2D, 0xFFFFFFFF, isDefault = true),
-        MalaysiaProvider("samsung_wallet", "Samsung Wallet", "EWALLET", "SW", 0xFF1428A0, 0xFFFFFFFF, isDefault = true),
+        // 4 Akaun Default Sahaja (Tanpa Cash) dengan Gambar Logo Sebenar
+        MalaysiaProvider("mae", "MAE", "EWALLET", "MAE", 0xFFFFC800, 0xFF111827, drawableName = "logo_mae", isDefault = true),
+        MalaysiaProvider("tng", "Touch 'n Go eWallet", "EWALLET", "TnG", 0xFF005EB8, 0xFFFFFFFF, drawableName = "logo_tng", isDefault = true),
+        MalaysiaProvider("shopeepay", "ShopeePay", "EWALLET", "SPay", 0xFFEE4D2D, 0xFFFFFFFF, drawableName = "logo_spay", isDefault = true),
+        MalaysiaProvider("samsung_wallet", "Samsung Wallet", "EWALLET", "SW", 0xFF1428A0, 0xFFFFFFFF, drawableName = "logo_wallet", isDefault = true),
 
-        // Semua Bank Utama & Digital di Malaysia
-        MalaysiaProvider("maybank", "Maybank2u", "BANK", "MBB", 0xFFFFC800, 0xFF111827),
-        MalaysiaProvider("cimb", "CIMB Bank / OCTO", "BANK", "CIMB", 0xFFDC2626, 0xFFFFFFFF),
+        // Semua Bank di Malaysia
+        MalaysiaProvider("maybank", "Maybank2u", "BANK", "MBB", 0xFFFFC800, 0xFF111827, drawableName = "logo_mae"),
+        MalaysiaProvider("cimb", "CIMB Bank / OCTO", "BANK", "CIMB", 0xFFDC2626, 0xFFFFFFFF, drawableName = "logo_cimb"),
         MalaysiaProvider("public_bank", "Public Bank", "BANK", "PBB", 0xFFB91C1C, 0xFFFFFFFF),
         MalaysiaProvider("rhb", "RHB Bank", "BANK", "RHB", 0xFF0284C7, 0xFFFFFFFF),
         MalaysiaProvider("hlb", "Hong Leong Bank", "BANK", "HLB", 0xFF1D4ED8, 0xFFFFFFFF),
@@ -59,22 +59,19 @@ object MalaysiaFinanceCatalog {
         MalaysiaProvider("ocbc", "OCBC Bank", "BANK", "OCBC", 0xFFDC2626, 0xFFFFFFFF),
         MalaysiaProvider("hsbc", "HSBC Malaysia", "BANK", "HSBC", 0xFFB91C1C, 0xFFFFFFFF),
         MalaysiaProvider("scb", "Standard Chartered", "BANK", "SCB", 0xFF059669, 0xFFFFFFFF),
-        MalaysiaProvider("citibank", "Citibank Malaysia", "BANK", "CITI", 0xFF0284C7, 0xFFFFFFFF),
         MalaysiaProvider("gxbank", "GXBank (Digital Bank)", "BANK", "GX", 0xFF7C3AED, 0xFFFFFFFF),
         MalaysiaProvider("boost_bank", "Boost Bank", "BANK", "BB", 0xFFEF4444, 0xFFFFFFFF),
         MalaysiaProvider("aeon_bank", "AEON Bank", "BANK", "AEON", 0xFFC026D3, 0xFFFFFFFF),
         MalaysiaProvider("ryt_bank", "Ryt Bank", "BANK", "RYT", 0xFF0EA5E9, 0xFFFFFFFF),
-        MalaysiaProvider("kaf_bank", "KAF Digital Bank", "BANK", "KAF", 0xFF0F766E, 0xFFFFFFFF),
 
-        // E-Wallet & Pembayaran Lain di Malaysia
+        // E-Wallet Lain di Malaysia
+        MalaysiaProvider("setel", "Setel", "EWALLET", "SETEL", 0xFF0284C7, 0xFFFFFFFF, drawableName = "logo_setel"),
         MalaysiaProvider("grabpay", "GrabPay", "EWALLET", "GRAB", 0xFF00B14F, 0xFFFFFFFF),
         MalaysiaProvider("boost", "Boost eWallet", "EWALLET", "BOOST", 0xFFEF4444, 0xFFFFFFFF),
-        MalaysiaProvider("setel", "Setel", "EWALLET", "SETEL", 0xFF0284C7, 0xFFFFFFFF),
         MalaysiaProvider("bigpay", "BigPay", "EWALLET", "BIG", 0xFF06B6D4, 0xFF042F2E),
         MalaysiaProvider("google_wallet", "Google Wallet", "EWALLET", "GPay", 0xFF3B82F6, 0xFFFFFFFF),
         MalaysiaProvider("apple_pay", "Apple Pay", "EWALLET", "APay", 0xFF334155, 0xFFFFFFFF),
         MalaysiaProvider("atome", "Atome", "EWALLET", "ATOME", 0xFFEAB308, 0xFF111827),
-        MalaysiaProvider("spaylater", "SPayLater", "EWALLET", "SPL", 0xFFEA580C, 0xFFFFFFFF),
         MalaysiaProvider("wise", "Wise", "EWALLET", "WISE", 0xFF9FE870, 0xFF163300)
     )
 
@@ -83,53 +80,49 @@ object MalaysiaFinanceCatalog {
 
 @Composable
 fun ProviderLogoBadge(providerId: String, name: String, sizeDp: Int = 40) {
+    val context = LocalContext.current
     val matched = MalaysiaFinanceCatalog.providers.find {
-        it.id.equals(providerId, ignoreCase = true) || name.contains(it.name, ignoreCase = true)
+        it.id.equals(providerId, ignoreCase = true) ||
+        name.contains(it.name, ignoreCase = true) ||
+        (it.id == "tng" && name.contains("tng", ignoreCase = true)) ||
+        (it.id == "shopeepay" && name.contains("spay", ignoreCase = true)) ||
+        (it.id == "samsung_wallet" && name.contains("samsung", ignoreCase = true))
     }
-    val bg = Color(matched?.badgeBgHex ?: 0xFF10B981)
-    val fg = Color(matched?.badgeFgHex ?: 0xFF042F2E)
-    val code = matched?.shortCode ?: name.take(3).uppercase()
 
-    Box(
-        modifier = Modifier
-            .size(sizeDp.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(bg)
-            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(12.dp)),
-        contentAlignment = Alignment.Center
-    ) {
-        when (matched?.id) {
-            "samsung_wallet" -> {
-                // Ikon kad bertingkat Samsung Wallet
-                Canvas(modifier = Modifier.size((sizeDp * 0.58f).dp)) {
-                    drawRoundRect(Color(0xFF38BDF8), Offset(0f, size.height * 0.12f), Size(size.width, size.height * 0.65f), CornerRadius(6f, 6f))
-                    drawRoundRect(Color(0xFF10B981), Offset(0f, size.height * 0.28f), Size(size.width, size.height * 0.65f), CornerRadius(6f, 6f))
-                    drawRoundRect(Color.White, Offset(0f, size.height * 0.44f), Size(size.width, size.height * 0.50f), CornerRadius(6f, 6f))
-                }
-            }
-            "shopeepay" -> {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("S", color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp, lineHeight = 15.sp)
-                    Text("Pay", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 8.sp, lineHeight = 8.sp)
-                }
-            }
-            "tng" -> {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("TnG", color = Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp, lineHeight = 12.sp)
-                    Box(modifier = Modifier.padding(top = 2.dp).width(18.dp).height(3.dp).background(Color(0xFFFACC15), RoundedCornerShape(2.dp)))
-                }
-            }
-            "mae" -> {
-                Text("MAE", color = Color(0xFF111827), fontWeight = FontWeight.Black, fontSize = 12.sp)
-            }
-            else -> {
-                Text(
-                    text = code,
-                    color = fg,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = if (code.length >= 4) 10.sp else 12.sp
-                )
-            }
+    val resId = remember(matched?.drawableName) {
+        matched?.drawableName?.let { dName ->
+            context.resources.getIdentifier(dName, "drawable", context.packageName)
+        } ?: 0
+    }
+
+    if (resId != 0) {
+        Image(
+            painter = painterResource(id = resId),
+            contentDescription = name,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(sizeDp.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
+        )
+    } else {
+        val bg = Color(matched?.badgeBgHex ?: 0xFF10B981)
+        val fg = Color(matched?.badgeFgHex ?: 0xFF042F2E)
+        val code = matched?.shortCode ?: name.take(3).uppercase()
+        Box(
+            modifier = Modifier
+                .size(sizeDp.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(bg)
+                .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = code,
+                color = fg,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = if (code.length >= 4) 10.sp else 12.sp
+            )
         }
     }
 }
@@ -164,17 +157,17 @@ fun MalaysiaAccountPickerDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-listOf("ALL" to "Semua", "BANK" to "Bank", "EWALLET" to "E-Wallet").forEach { (key, label) ->
-FilterChip(
-selected = selectedTab == key,
-onClick = { selectedTab = key },
-label = { Text(label, fontSize = 12.sp) }
-)
-}
-}
-LazyColumn(modifier = Modifier.height(210.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-items(filtered) { item ->
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("ALL" to "Semua", "BANK" to "Bank", "EWALLET" to "E-Wallet").forEach { (key, label) ->
+                        FilterChip(
+                            selected = selectedTab == key,
+                            onClick = { selectedTab = key },
+                            label = { Text(label, fontSize = 12.sp) }
+                        )
+                    }
+                }
+                LazyColumn(modifier = Modifier.height(210.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(filtered) { item ->
 val isSelected = selectedProvider?.id == item.id
 Row(
 modifier = Modifier
@@ -219,7 +212,7 @@ Button(
 onClick = {
 val finalName = customName.trim()
 if (finalName.isNotEmpty()) {
-val accType = selectedProvider?.type ?: if (selectedTab == "BANK") "BANK" else "CASH"
+val accType = selectedProvider?.type ?: if (selectedTab == "BANK") "BANK" else "EWALLET"
 val hexStr = selectedProvider?.let { String.format("#%06X", (0xFFFFFF and it.badgeBgHex.toInt())) } ?: "#10B981"
 onSelectAccount(finalName, accType, initialBalance.toDoubleOrNull() ?: 0.0, hexStr)
 onDismiss()
@@ -232,28 +225,4 @@ dismissButton = {
 TextButton(onClick = onDismiss) { Text("Batal", color = Color.Gray) }
 }
 )
-}
-
-@androidx.compose.runtime.Composable
-fun AnimatedAccountCard(
-    visible: Boolean = true,
-    content: @androidx.compose.runtime.Composable () -> Unit
-) {
-    val state = remember {
-        androidx.compose.animation.core.MutableTransitionState(false).apply {
-            targetState = visible
-        }
-    }
-    androidx.compose.animation.AnimatedVisibility(
-        visibleState = state,
-        enter = androidx.compose.animation.expandVertically(
-            animationSpec = androidx.compose.animation.core.spring(
-                dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
-                stiffness = androidx.compose.animation.core.Spring.StiffnessLow
-            )
-        ) + androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.92f),
-        exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut()
-    ) {
-        content()
-    }
 }
