@@ -1,4 +1,4 @@
-package com.duitflow.pro.ui.screens
+﻿package com.duitflow.pro.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -59,7 +59,8 @@ import com.duitflow.pro.data.model.AccountType
 import com.duitflow.pro.data.model.CommitmentItem
 import com.duitflow.pro.data.model.GoalItem
 import com.duitflow.pro.data.model.PurchasedItem
-import com.duitflow.pro.ui.components.DuitCard
+import com.duitflow.pro.ui.components.AnimatedAccountAppearnimport com.duitflow.pro.ui.components.DuitCardnimport com.duitflow.pro.ui.components.MalaysiaAccountLogo
+import com.duitflow.pro.ui.components.MalaysiaAccountSelectorDialog
 import com.duitflow.pro.ui.components.EmptyStateCard
 import com.duitflow.pro.ui.components.formatMoney
 import com.duitflow.pro.ui.components.parseColorHex
@@ -607,7 +608,7 @@ private fun ItemsSubTab(
                             Text(
                                 buildString {
                                     append(p.date)
-                                    if (p.note.isNotBlank()) append(" · ${p.note}")
+                                    if (p.note.isNotBlank()) append(" Â· ${p.note}")
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = TextMuted
@@ -929,3 +930,4 @@ private fun AddPurchasedItemDialog(
         }
     )
 }
+

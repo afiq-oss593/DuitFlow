@@ -61,8 +61,7 @@ enum class BottomTab(val label: String, val icon: ImageVector) {
     HOME("Home", Icons.Rounded.Home),
     WALLET("Wallet", Icons.Rounded.AccountBalanceWallet),
     ANALYTICS("Analytics", Icons.Rounded.BarChart),
-    CATEGORIES("Categories", Icons.Rounded.Category),
-    SETTINGS("Settings", Icons.Rounded.Settings)
+        SETTINGS("Settings", Icons.Rounded.Settings)
 }
 
 class MainActivity : ComponentActivity() {
@@ -86,6 +85,7 @@ class MainActivity : ComponentActivity() {
 private fun DuitFlowRoot(vm: MainViewModel) {
     var currentTab by remember { mutableStateOf(BottomTab.HOME) }
     var showAutoTrackRules by remember { mutableStateOf(false) }
+    var showCategoriesScreen by remember { mutableStateOf(false) }
     var showTxSheet by remember { mutableStateOf(false) }
     var editingTx by remember { mutableStateOf<TransactionItem?>(null) }
 
@@ -138,7 +138,7 @@ private fun DuitFlowRoot(vm: MainViewModel) {
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             // Show the floating "+" button ONLY on the Home tab
-            if (currentTab == BottomTab.HOME && !showAutoTrackRules) {
+            if (currentTab == BottomTab.HOME && !showAutoTrackRules && !showCategoriesScreen) {
                 FloatingActionButton(
                     onClick = {
                         editingTx = null
@@ -153,7 +153,7 @@ private fun DuitFlowRoot(vm: MainViewModel) {
             }
         },
         bottomBar = {
-            if (!showAutoTrackRules) {
+            if (!showAutoTrackRules && !showCategoriesScreen) {
                 NavigationBar(
                     containerColor = SurfaceDark,
                     tonalElevation = 0.dp
@@ -274,4 +274,5 @@ private fun DuitFlowRoot(vm: MainViewModel) {
         }
     }
 }
+
 

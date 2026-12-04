@@ -1,4 +1,4 @@
-package com.duitflow.pro.data.repository
+﻿package com.duitflow.pro.data.repository
 
 import com.duitflow.pro.data.local.AccountEntity
 import com.duitflow.pro.data.local.AutoTrackRuleEntity
@@ -873,3 +873,4 @@ class DuitFlowRepository(
         updatedAt = now
     )
 }
+
