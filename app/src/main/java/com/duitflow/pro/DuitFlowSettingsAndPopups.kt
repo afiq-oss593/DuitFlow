@@ -470,8 +470,8 @@ fun CleanTransactionPickers(
 selectedAccountName: String,
 selectedCategoryName: String,
 selectedCategoryIcon: String,
-accountNames: List,
-categoryItems: List,
+accountNames: Array<String>,
+categoryItems: Array<CategoryChoice>,
 onAccountSelected: (String) -> Unit,
 onCategorySelected: (icon: String, name: String) -> Unit
 ) {
@@ -548,3 +548,4 @@ confirmButton = { TextButton(onClick = { openCategoryPopup = false }) { Text("Tu
 )
 }
 }
+
