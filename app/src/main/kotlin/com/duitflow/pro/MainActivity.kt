@@ -231,13 +231,7 @@ private fun DuitFlowRoot(vm: MainViewModel) {
                     onToggleWeekStart = vm::toggleWeekStart
                 )
 
-                BottomTab.CATEGORIES -> CategoriesScreen(
-                    categories = categories,
-                    onSaveCategory = vm::saveCategory,
-                    onDeleteCategory = vm::deleteCategory
-                )
-
-                BottomTab.SETTINGS -> {
+                                BottomTab.SETTINGS -> {
                     if (showAutoTrackRules) {
                         BackHandler { showAutoTrackRules = false }
                         AutoTrackRulesScreen(
@@ -274,5 +268,6 @@ private fun DuitFlowRoot(vm: MainViewModel) {
         }
     }
 }
+
 
 
