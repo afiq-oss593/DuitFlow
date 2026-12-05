@@ -158,7 +158,7 @@ fun SettingsScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("SUNDAY" to "Sunday (Ahad)", "MONDAY" to "Monday (Isnin)").forEach { (code, label) ->
-                        val active = settings.weekStart.equals(code, ignoreCase = true)
+                        val active = settings.weekStart.name.equals(code, ignoreCase = true)
                         Row(
                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (active) EmeraldSoft else SurfaceElevated).clickable {
                                 if (!active) onToggleWeekStart()
@@ -287,7 +287,7 @@ fun SettingsScreen(
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Column {
                         Text("📆 Week Starts On", color = TextPrimary, fontWeight = FontWeight.Bold)
-                        Text(if (settings.weekStart.equals("MONDAY", true)) "Monday (Isnin)" else "Sunday (Ahad)", color = EmeraldPrimary, style = MaterialTheme.typography.bodySmall)
+                        Text(if (settings.weekStart.name.equals("MONDAY", true)) "Monday (Isnin)" else "Sunday (Ahad)", color = EmeraldPrimary, style = MaterialTheme.typography.bodySmall)
                     }
                     Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = TextMuted)
                 }
@@ -708,4 +708,5 @@ private fun PasteJsonImportDialog(
         }
     )
 }
+
 

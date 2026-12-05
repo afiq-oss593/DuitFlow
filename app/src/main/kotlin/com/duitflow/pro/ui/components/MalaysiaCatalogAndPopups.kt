@@ -181,3 +181,94 @@ Text("Simpan", color = Color(0xFF042F2E), fontWeight = FontWeight.Bold)
 dismissButton = { TextButton(onClick = onDismiss) { Text("Batal", color = Color.Gray) } }
 )
 }
+
+@Composable
+fun PopupAccountAndCategoryRow(
+    accounts: Iterable<Account>,
+    selectedAccountId: String,
+    categories: Iterable<CategoryItem>,
+    selectedCategoryName: String,
+    onSelectAccount: (Account) -> Unit,
+    onSelectCategory: (CategoryItem) -> Unit
+) {
+    val accList = accounts.toList()
+    val catList = categories.toList()
+    var showAccPop by remember { mutableStateOf(false) }
+    var showCatPop by remember { mutableStateOf(false) }
+    val curAcc = accList.find { it.id == selectedAccountId } ?: accList.firstOrNull()
+    val curCat = catList.find { it.name == selectedCategoryName } ?: catList.firstOrNull()
+
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Color(0xFF1C2331)).border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp)).clickable { showAccPop = true }.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (curAcc != null) MalaysiaAccountLogo(curAcc.name, 26)
+            Column(modifier = Modifier.weight(1f)) {
+                Text("AKAUN", color = Color.Gray, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text(curAcc?.name ?: "Pilih", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+            }
+            Text("▾", color = Color(0xFF10B981), fontWeight = FontWeight.Black)
+        }
+
+        Row(
+            modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Color(0xFF1C2331)).border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp)).clickable { showCatPop = true }.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("KATEGORI", color = Color.Gray, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text(curCat?.name ?: "Pilih", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+            }
+            Text("▾", color = Color(0xFF10B981), fontWeight = FontWeight.Black)
+        }
+    }
+
+    if (showAccPop) {
+        AlertDialog(
+            onDismissRequest = { showAccPop = false },
+            containerColor = Color(0xFF141923),
+            title = { Text("Pilih Akaun / E-Wallet", color = Color.White, fontWeight = FontWeight.Bold) },
+            text = {
+                LazyColumn(modifier = Modifier.height(240.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(accList) { acc ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (acc.id == selectedAccountId) Color(0xFF0E3326) else Color(0xFF1C2331)).clickable { onSelectAccount(acc); showAccPop = false }.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            MalaysiaAccountLogo(acc.name, 32)
+                            Text(acc.name, color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            if (acc.id == selectedAccountId) Text("✓", color = Color(0xFF10B981), fontWeight = FontWeight.Black)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showAccPop = false }) { Text("Tutup", color = Color.Gray) } }
+        )
+    }
+
+    if (showCatPop) {
+        AlertDialog(
+            onDismissRequest = { showCatPop = false },
+            containerColor = Color(0xFF141923),
+            title = { Text("Pilih Kategori", color = Color.White, fontWeight = FontWeight.Bold) },
+            text = {
+                LazyColumn(modifier = Modifier.height(250.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(catList) { cat ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (cat.name == selectedCategoryName) Color(0xFF0E3326) else Color(0xFF1C2331)).clickable { onSelectCategory(cat); showCatPop = false }.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(cat.name, color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            if (cat.name == selectedCategoryName) Text("✓", color = Color(0xFF10B981), fontWeight = FontWeight.Black)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showCatPop = false }) { Text("Tutup", color = Color.Gray) } }
+        )
+    }
+}
