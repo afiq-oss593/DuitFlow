@@ -191,7 +191,9 @@ fun PopupAccountAndCategoryRow(
     selectedSubcategoryName: String = "",
     onSelectAccount: (Account) -> Unit,
     onSelectCategory: (CategoryItem) -> Unit,
-    onSelectSubcategory: (String) -> Unit = {}
+    onSelectSubcategory: (String) -> Unit = {},
+    showAccountPicker: Boolean = true,
+    showAccountPicker: Boolean = true
 ) {
     val accList = accounts.toList()
     val catList = categories.toList()
@@ -205,7 +207,7 @@ fun PopupAccountAndCategoryRow(
     val curSub = if (selectedSubcategoryName in subList) selectedSubcategoryName else (subList.firstOrNull() ?: "-")
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-        // BARIS 1: Dropdown Akaun (Bawah Tarikh)
+        if (showAccountPicker) {
         Row(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF1C2331)).border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp)).clickable { showAccPop = true }.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -219,6 +221,8 @@ fun PopupAccountAndCategoryRow(
             Text("▾", color = Color(0xFF10B981), fontWeight = FontWeight.Black, fontSize = 16.sp)
         }
 
+                }
+                }
         // BARIS 2: Kategori (Kiri) & Sub-kategori (Kanan)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
@@ -324,4 +328,7 @@ confirmButton = { TextButton(onClick = { showSubPop = false }) { Text("Tutup", c
 )
 }
 }
+
+
+
 

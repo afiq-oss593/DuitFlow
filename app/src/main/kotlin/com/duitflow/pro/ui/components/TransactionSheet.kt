@@ -441,37 +441,11 @@ fun TransactionEditorSheet(
                     selectedIcon = cat.icon
                     cat.subcategories.firstOrNull()?.let { selectedSubcategory = it }
                 },
-                onSelectSubcategory = { sub -> selectedSubcategory = sub }
+                onSelectSubcategory = { sub -> selectedSubcategory = sub },
+                showAccountPicker = (type == TransactionType.EXPENSE),
+                showAccountPicker = (type == TransactionType.EXPENSE)
             )
 
-            Text("Icon", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                IconRegistry.allIcons.take(12).forEach { (key, vec) ->
-                    val active = selectedIcon == key
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(if (active) EmeraldPrimary.copy(alpha = 0.2f) else SurfaceElevated)
-                            .border(
-                                width = 1.dp,
-                                color = if (active) EmeraldPrimary else BorderSubtle,
-                                shape = CircleShape
-                            )
-                            .clickable { selectedIcon = key },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(vec, contentDescription = key, tint = if (active) EmeraldPrimary else TextSecondary, modifier = Modifier.size(20.dp))
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(4.dp))
-            val parsedAmount = amountText.toDoubleOrNull()
-            val canSave = parsedAmount != null && parsedAmount > 0.0
             Button(
                 onClick = {
                     val amt = parsedAmount ?: return@Button
@@ -517,5 +491,7 @@ fun TransactionEditorSheet(
 
 }
 }
+
+
 
 

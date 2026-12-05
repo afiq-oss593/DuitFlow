@@ -119,7 +119,7 @@ class DuitFlowRepository(
         val defaultCategories = listOf(
             CategoryItem(
                 id = UUID.randomUUID().toString(),
-                name = "Food & Dining",
+                name = "Kemahuan",
                 type = TransactionType.EXPENSE,
                 icon = "restaurant",
                 subcategories = listOf("Groceries", "Hawker / Dining", "Coffee", "Delivery")
@@ -133,7 +133,7 @@ class DuitFlowRepository(
             ),
             CategoryItem(
                 id = UUID.randomUUID().toString(),
-                name = "Bills & Utilities",
+                name = "Keperluan",
                 type = TransactionType.EXPENSE,
                 icon = "receipt_long",
                 subcategories = listOf("Rent", "Electricity", "Internet", "Mobile Plan")
@@ -147,7 +147,7 @@ class DuitFlowRepository(
             ),
             CategoryItem(
                 id = UUID.randomUUID().toString(),
-                name = "Entertainment",
+                name = "Akhirat",
                 type = TransactionType.EXPENSE,
                 icon = "movie",
                 subcategories = listOf("Streaming", "Games", "Movies", "Hobbies")
@@ -161,7 +161,7 @@ class DuitFlowRepository(
             ),
             CategoryItem(
                 id = UUID.randomUUID().toString(),
-                name = "Investment",
+                name = "Invest",
                 type = TransactionType.EXPENSE,
                 icon = "trending_up",
                 subcategories = listOf("ETF / Stocks", "ASB / Unit Trust", "Gold", "Crypto")
@@ -873,6 +873,8 @@ class DuitFlowRepository(
         updatedAt = now
     )
 }
+
+
 
 
 
