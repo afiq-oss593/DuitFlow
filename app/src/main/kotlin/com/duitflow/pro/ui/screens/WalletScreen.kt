@@ -334,6 +334,8 @@ fun WalletScreen(
     }
 }
 
+}
+
 @Composable
 private fun AccountsSubTab(
     accounts: List<Account>,
@@ -1033,3 +1035,4 @@ private fun AddPurchasedItemDialog(
 
 
 }
+

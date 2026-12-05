@@ -153,7 +153,7 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                IconButton(onClick = onPreviousMonth) {
+                IconButton(onClick = onPrevMonth) {
                     Icon(Icons.Rounded.ChevronLeft, contentDescription = "Prev Month", tint = TextPrimary)
                 }
                 Text(
@@ -407,4 +407,5 @@ combined.contains("gunting") || combined.contains("rambut") -> "✂️" to Color
 else -> "🧾" to Color(0xFF1E2532)
 }
 }
+
 
