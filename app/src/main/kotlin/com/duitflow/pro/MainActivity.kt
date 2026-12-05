@@ -276,13 +276,13 @@ private fun DuitFlowRoot(vm: MainViewModel) {
                             onSignOut = vm::signOut,
                             onSyncNow = vm::syncNow,
                             onUpdateDailyLimit = vm::updateDailyLimit,
-                            onUpdateAllocation = vm::updateAllocation,
+                            onUpdateAllocation = vm::updateAllocations,
                             onToggleWeekStart = vm::toggleWeekStart,
                             onUpdateCurrency = vm::updateCurrency,
-                            onExportJson = vm::exportJson,
-                            onImportJson = vm::importJson,
-                            onNotify = vm::notifyMessage,
-                            enabledAutoTrackCount = autoTrackRules.count { it.enabled },
+                            onExportJson = vm::exportBackupJson,
+                            onImportJson = vm::importBackupJson,
+                            onNotify = vm::showMessage,
+                            enabledAutoTrackCount = autoTrackRules.count { it.isEnabled },
                             onOpenAutoTrackRules = { showAutoTrackRules = true },
                             onOpenCategories = { showCategoriesScreen = true },
                             daysTrackingCount = transactions.map { it.date }.distinct().size,
@@ -296,4 +296,5 @@ private fun DuitFlowRoot(vm: MainViewModel) {
         }
     }
 }
+
 

@@ -141,6 +141,8 @@ fun TransactionEditorSheet(
         mutableStateOf(initial?.icon ?: currentCategoryObj?.icon ?: "receipt")
     }
     var showDatePicker by remember { mutableStateOf(false) }
+    var installmentMonths by remember { mutableStateOf<Int?>(null) }
+    var installmentFreq by remember { mutableStateOf("Monthly") }
 
     // On-device Receipt OCR state
     var showCameraScanner by remember { mutableStateOf(false) }
@@ -478,4 +480,5 @@ fun TransactionEditorSheet(
         }
     }
 }
+
 
