@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.sp
 import com.duitflow.pro.data.model.TransactionItem
 import com.duitflow.pro.data.model.TransactionType
 import com.duitflow.pro.data.model.UserSettings
+import com.duitflow.pro.ui.components.AnimatedAccountAppear
+import com.duitflow.pro.ui.components.AnimatedMoneyText
 import com.duitflow.pro.ui.components.DuitCard
 import com.duitflow.pro.ui.components.EmptyStateCard
 import com.duitflow.pro.ui.components.MalaysiaAccountLogo
@@ -180,7 +182,7 @@ fun HomeScreen(
                         Column {
                             Text("INCOME", color = EmeraldPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(2.dp))
-                            Text(formatMoney(totalIncome, settings.currencySymbol), color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 16.sp)
+                            AnimatedMoneyText(targetAmount = totalIncome, currency = settings.currencySymbol, color = TextPrimary, fontSizeSp = 16)
                         }
                     }
                 }
@@ -193,7 +195,7 @@ fun HomeScreen(
                         Column {
                             Text("EXPENSE", color = RoseExpense, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(2.dp))
-                            Text(formatMoney(totalExpense, settings.currencySymbol), color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 16.sp)
+                            AnimatedMoneyText(targetAmount = totalExpense, currency = settings.currencySymbol, color = TextPrimary, fontSizeSp = 16)
                         }
                     }
                 }
@@ -344,7 +346,7 @@ verticalAlignment = Alignment.CenterVertically,
 horizontalArrangement = Arrangement.spacedBy(6.dp),
 modifier = Modifier.padding(top = 2.dp)
 ) {
-// Pil Payment Method dengan logo sebenar
+if (tx.type == TransactionType.EXPENSE) {
 Row(
 modifier = Modifier
 .clip(RoundedCornerShape(6.dp))
@@ -361,7 +363,8 @@ fontSize = 11.sp,
 fontWeight = FontWeight.SemiBold
 )
 }
-// Lencana Installment (cth: 1/3) jika berkaitan
+                                    }
+                                    // Lencana Installment (cth: 1/3) jika berkaitan
 if (installmentTag != null) {
 Box(
 modifier = Modifier
@@ -391,6 +394,7 @@ fontSize = 15.sp
 }
 }
 }
+                    }
 }
 }
 private fun getNiceCategoryVisual(category: String, subcategory: String, title: String, isIncome: Boolean): Pair<String, Color> {
@@ -407,5 +411,8 @@ combined.contains("gunting") || combined.contains("rambut") -> "✂️" to Color
 else -> "🧾" to Color(0xFF1E2532)
 }
 }
+
+
+
 
 

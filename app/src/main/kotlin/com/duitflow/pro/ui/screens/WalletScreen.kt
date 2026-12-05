@@ -41,15 +41,17 @@ fun WalletScreen(
     onAddPurchasedItem: (name: String, amount: Double, date: String, note: String) -> Unit,
     onDeletePurchasedItem: (PurchasedItem) -> Unit,
     onQuickIncome: (title: String, amount: Double) -> Unit = { _, _ -> },
+    allTransactions: List<TransactionItem> = emptyList(),
     incomeTransactions: List<TransactionItem> = emptyList(),
     onUpdateIncome: (TransactionItem) -> Unit = {},
     onDeleteIncome: (TransactionItem) -> Unit = {},
     onLogInstallmentExpense: (title: String, amount: Double, walletId: String, walletName: String, date: String) -> Unit = { _, _, _, _, _ -> }
 ) {
     var selectedSubTab by remember { mutableIntStateOf(0) }
-    val subTabs = listOf("Accounts", "Goals", "Installments", "Items")
+    val subTabs = listOf("Accounts", "Goals", "Items")
 
     var editingAccount by remember { mutableStateOf<Account?>(null) }
+    var viewingAccountHistory by remember { mutableStateOf<Account?>(null) }
     var showAccountDialog by remember { mutableStateOf(false) }
     var showQuickIncomeDialog by remember { mutableStateOf(false) }
     var editingIncomeTx by remember { mutableStateOf<TransactionItem?>(null) }
@@ -57,6 +59,53 @@ fun WalletScreen(
     var topUpGoalTarget by remember { mutableStateOf<GoalItem?>(null) }
     var showCommitmentDialog by remember { mutableStateOf(false) }
     var showPurchasedDialog by remember { mutableStateOf(false) }
+
+    viewingAccountHistory?.let { selectedMethod ->
+        val methodTxs = allTransactions.filter {
+            it.type == TransactionType.EXPENSE &&
+            (it.accountId == selectedMethod.id || it.accountName.equals(selectedMethod.name, ignoreCase = true))
+        }
+        val totalMethodSpent = methodTxs.sumOf { it.amount }
+        AlertDialog(
+            onDismissRequest = { viewingAccountHistory = null },
+            containerColor = SurfaceDark,
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MalaysiaAccountLogo(name = selectedMethod.name, sizeDp = 34)
+                    Column {
+                        Text(selectedMethod.name, color = TextPrimary, fontWeight = FontWeight.Bold)
+                        Text("Jumlah dibelanjakan: ${formatMoney(totalMethodSpent, currency)}", color = RoseExpense, style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            },
+            text = {
+                if (methodTxs.isEmpty()) {
+                    Text("Belum ada transaksi direkodkan menggunakan ${selectedMethod.name}.", color = TextSecondary)
+                } else {
+                    LazyColumn(modifier = Modifier.height(280.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(methodTxs, key = { it.id }) { tx ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(SurfaceElevated).padding(10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(tx.title, color = TextPrimary, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    Text("${tx.date} • ${tx.category}", color = TextMuted, style = MaterialTheme.typography.labelSmall)
+                                }
+                                Text(formatMoney(tx.amount, currency), color = RoseExpense, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { viewingAccountHistory = null }) {
+                    Text("Tutup", color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
 
     if (showQuickIncomeDialog) {
         var incTitle by remember { mutableStateOf("Gaji / Duit Masuk") }
@@ -207,7 +256,7 @@ Button(enabled = pName.isNotBlank() && v != null && v > 0, onClick = { onAddPurc
 dismissButton = { TextButton(onClick = { showPurchasedDialog = false }) { Text("Cancel", color = TextMuted) } }
 )
 }
-val netWorth = remember(accounts) { accounts.sumOf { it.balance } }
+val netWorth = remember(allTransactions) { allTransactions.filter { it.type == TransactionType.INCOME }.sumOf { it.amount } - allTransactions.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amount } }
 Column(modifier = Modifier.fillMaxSize().background(BackgroundDark)) {
 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
 Text("Wallet", style = MaterialTheme.typography.headlineMedium, color = TextPrimary, fontWeight = FontWeight.Black)
@@ -239,7 +288,7 @@ Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
 Column {
 Text("BAKI DUIT KESELURUHAN", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
 Spacer(Modifier.height(4.dp))
-Text(formatMoney(netWorth, currency), style = MaterialTheme.typography.headlineMedium, color = if (netWorth >= 0) EmeraldPrimary else RoseExpense, fontWeight = FontWeight.Black)
+AnimatedMoneyText(targetAmount = netWorth, currency = currency, color = if (netWorth >= 0) EmeraldPrimary else RoseExpense, fontSizeSp = 28)
 }
 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
 Button(
@@ -271,7 +320,7 @@ Text("KAEDAH BAYARAN (PAYMENT METHODS)", style = MaterialTheme.typography.labelM
 }
 items(accounts, key = { it.id }) { acc ->
 AnimatedAccountAppear {
-DuitCard(onClick = { editingAccount = acc; showAccountDialog = true }) {
+DuitCard(onClick = { viewingAccountHistory = acc }) {
 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
 MalaysiaAccountLogo(name = acc.name, sizeDp = 40)
 Spacer(Modifier.width(12.dp))
@@ -329,7 +378,6 @@ OutlinedButton(onClick = { topUpGoalTarget = goal }) { Text("Top Up", color = Te
 }
 }
 }
-2 -> InstallmentsSubTab(accounts = accounts, currency = currency, onLogInstallmentExpense = onLogInstallmentExpense)
 else -> LazyColumn(
 modifier = Modifier.fillMaxSize(),
 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 36.dp),
@@ -373,3 +421,6 @@ IconButton(onClick = { onDeletePurchasedItem(p) }) { Icon(Icons.Rounded.DeleteOu
 }
 }
 }
+
+
+

@@ -183,7 +183,8 @@ private fun DuitFlowRoot(vm: MainViewModel) {
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            when (currentTab) {
+            androidx.compose.animation.Crossfade(targetState = currentTab, label = "tab_fade") { activeTab ->
+            when (activeTab) {
                 BottomTab.HOME -> HomeScreen(
                     selectedMonth = selectedMonth,
                     selectedDateFilter = selectedDateFilter,
@@ -219,6 +220,7 @@ private fun DuitFlowRoot(vm: MainViewModel) {
                     onDeleteCommitment = vm::deleteCommitment,
                     onAddPurchasedItem = vm::addPurchasedItem,
                     onDeletePurchasedItem = vm::deletePurchasedItem,
+                    allTransactions = transactions,
                     incomeTransactions = transactions.filter { it.type == com.duitflow.pro.data.model.TransactionType.INCOME },
                     onUpdateIncome = { vm.saveTransaction(it) },
                     onDeleteIncome = { vm.deleteTransaction(it) },
@@ -233,8 +235,8 @@ private fun DuitFlowRoot(vm: MainViewModel) {
                                 type = com.duitflow.pro.data.model.TransactionType.INCOME,
                                 category = "Income",
                                 subcategory = "",
-                                accountId = targetAcc?.id ?: "",
-                                accountName = targetAcc?.name ?: "Wallet",
+                                accountId = "",
+                                accountName = "",
                                 date = LocalDate.now().toString(),
                                 icon = "payments"
                             )
@@ -253,19 +255,19 @@ private fun DuitFlowRoot(vm: MainViewModel) {
                 )
 
                                 BottomTab.SETTINGS -> {
-                    if (showAutoTrackRules) {
-                        BackHandler { showAutoTrackRules = false }
-                        AutoTrackRulesScreen(
-                            accounts = accounts,
-                            rules = autoTrackRules,
-                            onSaveRule = vm::saveAutoTrackRule,
-                            onBack = { showAutoTrackRules = false }
+                    if (showCategoriesScreen) {
+                        BackHandler { showCategoriesScreen = false }
+                        CategoriesScreen(
+                            categories = categories,
+                            onSaveCategory = vm::saveCategory,
+                            onDeleteCategory = vm::deleteCategory,
+                            onBack = { showCategoriesScreen = false }
                         )
                     } else {
                         SettingsScreen(
                             settings = settings,
                             sessionStatus = sessionStatus,
-                            userEmail = vm.currentUserEmail(),
+                            userEmail = (sessionStatus as? io.github.jan.supabase.auth.status.SessionStatus.Authenticated)?.session?.user?.email,
                             syncState = syncState,
                             lastSyncMs = lastSyncMs,
                             authBusy = authBusy,
@@ -274,33 +276,24 @@ private fun DuitFlowRoot(vm: MainViewModel) {
                             onSignOut = vm::signOut,
                             onSyncNow = vm::syncNow,
                             onUpdateDailyLimit = vm::updateDailyLimit,
-                            onUpdateAllocation = vm::updateAllocations,
+                            onUpdateAllocation = vm::updateAllocation,
                             onToggleWeekStart = vm::toggleWeekStart,
                             onUpdateCurrency = vm::updateCurrency,
-                            onExportJson = vm::exportBackupJson,
-                            onImportJson = vm::importBackupJson,
-                            onNotify = vm::postMessage,
-                            enabledAutoTrackCount = autoTrackRules.count { it.isEnabled },
-                            onOpenAutoTrackRules = { showAutoTrackRules = true }, onOpenCategories = { showCategoriesScreen = true }, daysTrackingCount = transactions.map { it.date }.distinct().size, totalLoggedCount = transactions.size, thisMonthCount = transactions.count { it.date.startsWith(selectedMonth.toString()) }
+                            onExportJson = vm::exportJson,
+                            onImportJson = vm::importJson,
+                            onNotify = vm::notifyMessage,
+                            enabledAutoTrackCount = autoTrackRules.count { it.enabled },
+                            onOpenAutoTrackRules = { showAutoTrackRules = true },
+                            onOpenCategories = { showCategoriesScreen = true },
+                            daysTrackingCount = transactions.map { it.date }.distinct().size,
+                            totalLoggedCount = transactions.size,
+                            thisMonthCount = transactions.count { it.date.startsWith(selectedMonth.toString()) }
                         )
                     }
                 }
             }
+            }
         }
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 

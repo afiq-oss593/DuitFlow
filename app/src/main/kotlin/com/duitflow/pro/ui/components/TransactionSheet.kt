@@ -455,7 +455,7 @@ fun TransactionEditorSheet(
                     onSave(
                         TransactionItem(
                             id = initial?.id ?: "",
-                            title = title.trim(),
+                            title = if (type == TransactionType.EXPENSE && installmentMonths != null && installmentMonths!! > 1) "${title.trim()} (1/$installmentMonths)" else title.trim(),
                             amount = amt,
                             type = type,
                             category = selectedCategory,
@@ -478,3 +478,4 @@ fun TransactionEditorSheet(
         }
     }
 }
+
