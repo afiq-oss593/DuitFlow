@@ -157,9 +157,11 @@ fun AnalyticsScreen(
             .sortedByDescending { it.third }
     }
 
+    var animTrigger by remember(period, selectedMonth) { mutableStateOf(false) }
+    LaunchedEffect(period, selectedMonth) { animTrigger = true }
     val barGrowth by animateFloatAsState(
-        targetValue = 1f,
-        animationSpec = tween(durationMillis = 550),
+        targetValue = if (animTrigger) 1f else 0f,
+        animationSpec = tween(durationMillis = 600),
         label = "bar_growth"
     )
 
@@ -474,4 +476,5 @@ trackColor = SurfaceElevated
 }
 }
 }
+
 

@@ -2,6 +2,7 @@
 
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -408,7 +409,7 @@ contentPadding = PaddingValues(bottom = 92.dp),
 verticalArrangement = Arrangement.spacedBy(10.dp)
 ) {
 itemsIndexed(orderedList, key = { _, item -> item.id }) { index, cat ->
-val isExpanded = expandedIds[cat.id] == true
+val isExpanded = expandedIds[cat.id] == true; val arrowAngle by animateFloatAsState(targetValue = if (isExpanded) 90f else 0f, label = "cat_arrow")
 val isDragging = draggingIndex == index
 Column(
 modifier = Modifier
@@ -442,10 +443,10 @@ verticalAlignment = Alignment.CenterVertically,
 horizontalArrangement = Arrangement.spacedBy(10.dp)
 ) {
 Icon(
-imageVector = if (isExpanded) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.KeyboardArrowRight,
+imageVector = Icons.Rounded.KeyboardArrowRight,
 contentDescription = null,
 tint = TextSecondary,
-modifier = Modifier.size(20.dp)
+modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = arrowAngle }
 )
 ClayIconBadge(iconKey = cat.icon, categoryName = cat.name, sizeDp = 40)
 Column(modifier = Modifier.weight(1f)) {
@@ -596,3 +597,4 @@ Text("🗑️ Padam", color = RoseExpense, fontSize = 12.sp, fontWeight = FontWe
 }
 }
 }
+

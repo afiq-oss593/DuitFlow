@@ -1,6 +1,11 @@
 ﻿package com.duitflow.pro.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -202,6 +207,7 @@ fun WalletScreen(
                                         Icon(Icons.Rounded.DeleteOutline, contentDescription = "Padam Log", tint = RoseExpense, modifier = Modifier.size(18.dp))
                                     }
                                 }
+                            }
                             }
                         }
                     }
@@ -600,5 +606,6 @@ low.contains("gx") -> Color(0xFF281947)
 else -> parseColorHex(fallbackHex).copy(alpha = 0.28f)
 }
 }
+
 
 

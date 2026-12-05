@@ -67,7 +67,7 @@ enum class BottomTab(val label: String, val icon: ImageVector) {
 class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
-        runCatching { com.duitflow.pro.data.remote.SupabaseManager.client.handleDeeplinks(intent) }
+        runCatching { com.duitflow.pro.data.remote.SupabaseProvider.client.handleDeeplinks(intent) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -265,7 +265,7 @@ private fun DuitFlowRoot(vm: MainViewModel) {
                         BackHandler { showCategoriesScreen = false }
                         CategoriesScreen(
                             categories = categories,
-                            onSaveCategory = vm::saveCategory,
+                            onSaveCategory = { exId, cName, cType, cIcon, cSubs -> vm.saveCategory(name = cName, type = cType, icon = cIcon, subcategories = cSubs, existingId = exId) },
                             onDeleteCategory = vm::deleteCategory,
                             onBack = { showCategoriesScreen = false }
                         )
@@ -302,6 +302,7 @@ private fun DuitFlowRoot(vm: MainViewModel) {
         }
     }
 }
+
 
 
 
