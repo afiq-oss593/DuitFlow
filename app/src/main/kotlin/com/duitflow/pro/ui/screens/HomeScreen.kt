@@ -367,7 +367,7 @@ fun HomeScreen(
             ) {
                 Text(
                     text = if (selectedDateFilter != null) {
-                        "Transactions Â· ${selectedDateFilter.format(DateTimeFormatter.ofPattern("d MMM"))}"
+                        "Transactions • ${selectedDateFilter.format(DateTimeFormatter.ofPattern("d MMM"))}"
                     } else {
                         "Transactions"
                     },
@@ -389,7 +389,7 @@ fun HomeScreen(
                     }
                 } else {
                     Text(
-                        text = "Tap to edit Â· Hold to delete",
+                        text = "Tap to edit • Hold to delete",
                         style = MaterialTheme.typography.labelSmall,
                         color = TextMuted
                     )
@@ -421,8 +421,8 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         val dayLabel = when (date) {
-                            today -> "Today Â· ${date.format(DateTimeFormatter.ofPattern("d MMM"))}"
-                            today.minusDays(1) -> "Yesterday Â· ${date.format(DateTimeFormatter.ofPattern("d MMM"))}"
+                            today -> "Today • ${date.format(DateTimeFormatter.ofPattern("d MMM"))}"
+                            today.minusDays(1) -> "Yesterday • ${date.format(DateTimeFormatter.ofPattern("d MMM"))}"
                             else -> date.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy"))
                         }
                         Text(dayLabel, style = MaterialTheme.typography.labelMedium, color = TextSecondary)
@@ -723,8 +723,8 @@ private fun TransactionRowCard(
             )
             val meta = buildString {
                 append(tx.category)
-                if (tx.subcategory.isNotBlank()) append(" Â· ${tx.subcategory}")
-                if (tx.accountName.isNotBlank()) append(" Â· ${tx.accountName}")
+                if (tx.subcategory.isNotBlank()) append(" • ${tx.subcategory}")
+                if (tx.accountName.isNotBlank()) append(" • ${tx.accountName}")
             }
             Text(
                 text = meta,
@@ -742,4 +742,6 @@ private fun TransactionRowCard(
         )
     }
 }
+
+
 

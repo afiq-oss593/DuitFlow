@@ -1,14 +1,14 @@
-package com.duitflow.pro.ocr
+﻿package com.duitflow.pro.ocr
 
 import android.content.Context
 import android.net.Uri
 import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeFormatterBuilder
 import java.util.Locale
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -22,146 +22,132 @@ data class ParsedReceipt(
 
 object ReceiptOcrParser {
 
+    private val ignoreTitleKeywords = listOf(
+        "claim shop", "voucher", "free returns", "change of mind", "100% authentic",
+        "order number", "sst included", "where applicable", "approved", "status",
+        "date:", "card name", "amount:", "total:", "subtotal", "tax", "sst",
+        "receipt", "invoice", "tax invoice", "thank you", "terima kasih",
+        "maybank", "visa", "mastercard", "debit", "credit", "payment", "paid",
+        "mall", "lalai", "default"
+    )
+
     suspend fun scanUri(context: Context, uri: Uri): Result<ParsedReceipt> = runCatching {
         val image = InputImage.fromFilePath(context, uri)
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-        val visionText = suspendCancellableCoroutine { cont ->
+        val visionText = suspendCancellableCoroutine<Text> { cont ->
             recognizer.process(image)
                 .addOnSuccessListener { result ->
-                    if (cont.isActive) cont.resume(result.text)
+                    recognizer.close()
+                    if (cont.isActive) cont.resume(result)
                 }
                 .addOnFailureListener { e ->
+                    recognizer.close()
                     if (cont.isActive) cont.resumeWithException(e)
                 }
-            cont.invokeOnCancellation {
-                runCatching { recognizer.close() }
-            }
         }
-        runCatching { recognizer.close() }
-        parseReceiptText(visionText)
+        parseVisionText(visionText)
     }
 
-    fun parseReceiptText(rawText: String): ParsedReceipt {
-        val lines = rawText.lines()
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
+    private fun parseVisionText(visionText: Text): ParsedReceipt {
+        val raw = visionText.text
+        val allLines = visionText.textBlocks.flatMap { it.lines }
 
-        val merchant = extractMerchant(lines)
-        val amount = extractTotalAmount(lines)
-        val date = extractDate(rawText)
+        // 1. Cari Title Pintar:
+        //    - Keutamaan A: Nama produk e-dagang (TikTok Shop / Shopee, cth: "AFNAN Turathi Blue Eau De Parfum 90...")
+        //    - Keutamaan B: Teks dengan ketinggian boundingBox paling besar (Samsung Pay, cth: "KOPI SAIGON-K.KETIL")
+        val candidateLines = allLines.mapNotNull { line ->
+            val txt = line.text.trim()
+            val lower = txt.lowercase(Locale.US)
+            val box = line.boundingBox
+            val height = box?.height() ?: 0
+
+            val isPriceOrDate = lower.startsWith("rm") || lower.startsWith("myr") ||
+                Regex("^\\d+[.,]\\d{2}$").matches(txt) ||
+                Regex("^\\d{1,2}/\\d{1,2}/\\d{2,4}.*").matches(txt) ||
+                Regex("^x\\d+$").matches(lower)
+
+            val isIgnored = txt.length < 3 ||
+                isPriceOrDate ||
+                ignoreTitleKeywords.any { kw -> lower.contains(kw) }
+
+            if (isIgnored) null else Triple(txt, height, box?.top ?: Int.MAX_VALUE)
+        }
+
+        // Kesan nama produk panjang (seperti dalam TikTok Shop / Shopee)
+        val productTitle = candidateLines.firstOrNull { (txt, _, _) ->
+            txt.length >= 16 && (
+                txt.contains("ml", ignoreCase = true) ||
+                txt.contains("parfum", ignoreCase = true) ||
+                txt.contains("perfume", ignoreCase = true) ||
+                txt.contains("pro", ignoreCase = true) ||
+                txt.contains("pack", ignoreCase = true) ||
+                txt.endsWith("...") ||
+                txt.split(" ").size >= 4
+            )
+        }?.first
+
+        // Jika bukan tangkapan skrin produk e-dagang, ambil teks dengan saiz fon paling besar (Samsung Pay / Resit)
+        val largestFontTitle = candidateLines
+            .sortedWith(compareByDescending<Triple<String, Int, Int>> { it.second }.thenBy { it.third })
+            .firstOrNull()?.first
+
+        val detectedTitle = productTitle ?: largestFontTitle
+
+        // 2. Cari Jumlah RM (Utamakan baris "Total:" / "Amount:" dan abaikan baucar "off")
+        val detectedAmount = extractBestAmount(raw)
+
+        // 3. Cari Tarikh (dd/MM/yyyy atau yyyy-MM-dd)
+        val detectedDate = extractDate(raw)
 
         return ParsedReceipt(
-            merchant = merchant,
-            amount = amount,
-            date = date,
-            rawText = rawText
+            merchant = detectedTitle,
+            amount = detectedAmount,
+            date = detectedDate,
+            rawText = raw
         )
     }
 
-    private fun extractMerchant(lines: List<String>): String? {
-        val skipKeywords = listOf(
-            "tax invoice", "official receipt", "cash bill", "receipt", "invoice",
-            "welcome", "thank you", "customer copy", "merchant copy", "gst", "sst",
-            "tel:", "fax:", "reg no", "co. no", "date:", "time:", "cashier", "bill no"
-        )
-        for (line in lines.take(8)) {
+    private fun extractBestAmount(raw: String): Double? {
+        val lines = raw.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val amountRegex = Regex("(?:MYR|RM)\\s*([0-9]{1,6}(?:,[0-9]{3})*(?:\\.[0-9]{2})?)|([0-9]{1,6}(?:,[0-9]{3})*\\.[0-9]{2})", RegexOption.IGNORE_CASE)
+
+        // Utamakan baris yang ada perkataan Total atau Amount
+        for (line in lines.asReversed()) {
             val lower = line.lowercase(Locale.US)
-            if (line.length < 3) continue
-            if (skipKeywords.any { lower == it || lower.startsWith(it) }) continue
-            if (line.none { it.isLetter() }) continue
-            // Skip pure phone/registration lines with mostly digits
-            val digitCount = line.count { it.isDigit() }
-            val letterCount = line.count { it.isLetter() }
-            if (digitCount > letterCount * 2) continue
-            return line
-                .replace(Regex("""\s{2,}"""), " ")
-                .take(48)
-        }
-        return lines.firstOrNull { it.any(Char::isLetter) }?.take(48)
-    }
-
-    private fun extractTotalAmount(lines: List<String>): Double? {
-        val amountRegex = Regex("""(?i)(?:RM|MYR|\$)?\s*([0-9]{1,3}(?:,[0-9]{3})*\.[0-9]{2}|[0-9]+\.[0-9]{2})""")
-        val strongTotalKeywords = listOf("grand total", "net total", "total amount", "amount due", "total due", "jumlah besar", "jumlah", "total")
-        val weakKeywords = listOf("paid", "cash", "card", "ewallet", "tng", "visa", "mastercard", "duitnow", "payment")
-        val excludeLineKeywords = listOf("subtotal", "sub-total", "sub total", "total qty", "total item", "tax", "sst", "gst", "rounding", "discount", "change")
-
-        // 1. Check lines with strong total keywords (prefer bottom-most matching total line)
-        val strongCandidates = mutableListOf<Double>()
-        for (i in lines.indices) {
-            val lower = lines[i].lowercase(Locale.US)
-            if (excludeLineKeywords.any { lower.contains(it) }) continue
-            if (strongTotalKeywords.any { lower.contains(it) }) {
-                val matchesOnLine = amountRegex.findAll(lines[i]).toList()
-                val parsed = matchesOnLine.lastOrNull()?.groupValues?.getOrNull(1)?.replace(",", "")?.toDoubleOrNull()
-                if (parsed != null && parsed > 0.0 && parsed < 100_000.0) {
-                    strongCandidates.add(parsed)
-                } else if (i + 1 < lines.size) {
-                    // Sometimes the amount is on the next line right after "TOTAL"
-                    val nextLineMatch = amountRegex.find(lines[i + 1])?.groupValues?.getOrNull(1)?.replace(",", "")?.toDoubleOrNull()
-                    if (nextLineMatch != null && nextLineMatch > 0.0 && nextLineMatch < 100_000.0) {
-                        strongCandidates.add(nextLineMatch)
-                    }
-                }
-            }
-        }
-        if (strongCandidates.isNotEmpty()) {
-            return strongCandidates.last()
-        }
-
-        // 2. Check payment lines (Cash / Card / Paid)
-        for (line in lines.reversed()) {
-            val lower = line.lowercase(Locale.US)
-            if (excludeLineKeywords.any { lower.contains(it) }) continue
-            if (weakKeywords.any { lower.contains(it) }) {
-                val value = amountRegex.findAll(line).lastOrNull()?.groupValues?.getOrNull(1)?.replace(",", "")?.toDoubleOrNull()
-                if (value != null && value > 0.0 && value < 100_000.0) {
-                    return value
-                }
+            if (lower.contains("off") || lower.contains("voucher") || lower.contains("save")) continue
+            if (lower.contains("total") || lower.contains("amount") || lower.contains("jumlah") || lower.contains("bayar")) {
+                val match = amountRegex.find(line)
+                val numStr = (match?.groups?.get(1)?.value ?: match?.groups?.get(2)?.value)?.replace(",", "")
+                val valDouble = numStr?.toDoubleOrNull()
+                if (valDouble != null && valDouble > 0.0) return valDouble
             }
         }
 
-        // 3. Fallback: largest plausible monetary amount in receipt
-        val allAmounts = lines.flatMap { line ->
-            amountRegex.findAll(line).mapNotNull {
-                it.groupValues.getOrNull(1)?.replace(",", "")?.toDoubleOrNull()
-            }.toList()
-        }.filter { it > 0.0 && it < 100_000.0 }
+        // Jika tiada label Total/Amount, ambil nilai terbesar yang bukan diskaun/baucar
+        val allNumbers = lines.filterNot { l ->
+            val low = l.lowercase(Locale.US)
+            low.contains("off") || low.contains("voucher") || low.contains("min. spend")
+        }.flatMap { line ->
+            amountRegex.findAll(line).mapNotNull { m ->
+                (m.groups[1]?.value ?: m.groups[2]?.value)?.replace(",", "")?.toDoubleOrNull()
+            }
+        }.filter { it > 0.0 }
 
-        return allAmounts.maxOrNull()
+        return allNumbers.maxOrNull()
     }
 
-    private fun extractDate(rawText: String): LocalDate? {
-        val isoRegex = Regex("""\b(20[2-3][0-9])[-/](0?[1-9]|1[0-2])[-/](0?[1-9]|[12][0-9]|3[01])\b""")
-        isoRegex.find(rawText)?.let { m ->
-            val y = m.groupValues[1].toInt()
-            val mo = m.groupValues[2].toInt()
-            val d = m.groupValues[3].toInt()
-            runCatching { LocalDate.of(y, mo, d) }.getOrNull()?.let { return it }
+    private fun extractDate(raw: String): LocalDate? {
+        val slashMatch = Regex("(\\d{1,2})/(\\d{1,2})/(20\\d{2})").find(raw)
+        if (slashMatch != null) {
+            val d = slashMatch.groupValues[1].toIntOrNull() ?: return null
+            val m = slashMatch.groupValues[2].toIntOrNull() ?: return null
+            val y = slashMatch.groupValues[3].toIntOrNull() ?: return null
+            return runCatching { LocalDate.of(y, m, d) }.getOrNull()
         }
-
-        val dmyRegex = Regex("""\b(0?[1-9]|[12][0-9]|3[01])[/\-.](0?[1-9]|1[0-2])[/\-.](20[2-3][0-9]|[2-3][0-9])\b""")
-        dmyRegex.find(rawText)?.let { m ->
-            val d = m.groupValues[1].toInt()
-            val mo = m.groupValues[2].toInt()
-            val yrRaw = m.groupValues[3].toInt()
-            val y = if (yrRaw < 100) 2000 + yrRaw else yrRaw
-            runCatching { LocalDate.of(y, mo, d) }.getOrNull()?.let { return it }
+        val isoMatch = Regex("(20\\d{2})-(\\d{2})-(\\d{2})").find(raw)
+        if (isoMatch != null) {
+            return runCatching { LocalDate.parse(isoMatch.value, DateTimeFormatter.ISO_LOCAL_DATE) }.getOrNull()
         }
-
-        val textMonthRegex = Regex("""\b(0?[1-9]|[12][0-9]|3[01])\s+([A-Za-z]{3,9})\s+(20[2-3][0-9]|[2-3][0-9])\b""")
-        textMonthRegex.find(rawText)?.let { m ->
-            val day = m.groupValues[1].padStart(2, '0')
-            val mon = m.groupValues[2].take(3)
-            val yrRaw = m.groupValues[3]
-            val yr = if (yrRaw.length == 2) "20$yrRaw" else yrRaw
-            val formatter = DateTimeFormatterBuilder()
-                .parseCaseInsensitive()
-                .appendPattern("dd MMM yyyy")
-                .toFormatter(Locale.US)
-            runCatching { LocalDate.parse("$day $mon $yr", formatter) }.getOrNull()?.let { return it }
-        }
-
         return null
     }
 }

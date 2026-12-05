@@ -219,6 +219,9 @@ private fun DuitFlowRoot(vm: MainViewModel) {
                     onDeleteCommitment = vm::deleteCommitment,
                     onAddPurchasedItem = vm::addPurchasedItem,
                     onDeletePurchasedItem = vm::deletePurchasedItem,
+                    incomeTransactions = transactions.filter { it.type == com.duitflow.pro.data.model.TransactionType.INCOME },
+                    onUpdateIncome = { vm.saveTransaction(it) },
+                    onDeleteIncome = { vm.deleteTransaction(it) },
                     onQuickIncome = { incTitle, incAmt ->
                         val targetAcc = accounts.firstOrNull()
                         vm.saveTransaction(
@@ -285,6 +288,8 @@ private fun DuitFlowRoot(vm: MainViewModel) {
         }
     }
 }
+
+
 
 
 

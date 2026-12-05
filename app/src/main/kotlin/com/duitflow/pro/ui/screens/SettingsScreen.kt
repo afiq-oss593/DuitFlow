@@ -461,7 +461,7 @@ item {
 Text("MANAGEMENT & AUTOMATION", style = MaterialTheme.typography.labelSmall, color = TextMuted, fontWeight = FontWeight.Bold)
 }
 item {
-DuitCard(modifier = Modifier.fillMaxWidth().clickable { onOpenCategories() }) {
+DuitCard(onClick = { onOpenCategories() }, modifier = Modifier.fillMaxWidth()) {
 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
 Text("🗂️", fontSize = 22.sp)
@@ -488,7 +488,7 @@ listenerEnabled = NotificationManagerCompat.getEnabledListenerPackages(context).
 lifecycleOwner.lifecycle.addObserver(observer)
 onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
 }
-DuitCard(modifier = Modifier.fillMaxWidth().clickable { onOpenAutoTrackRules() }) {
+DuitCard(onClick = { onOpenAutoTrackRules() }, modifier = Modifier.fillMaxWidth()) {
 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.weight(1f)) {
 Text("📲", fontSize = 22.sp)
@@ -511,7 +511,7 @@ Spacer(Modifier.height(4.dp))
 Text("PREFERENCES", style = MaterialTheme.typography.labelSmall, color = TextMuted, fontWeight = FontWeight.Bold)
 }
 item {
-DuitCard(modifier = Modifier.fillMaxWidth().clickable { showWeekPopup = true }) {
+DuitCard(onClick = { showWeekPopup = true }, modifier = Modifier.fillMaxWidth()) {
 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
 Text("📆", fontSize = 22.sp)
@@ -525,7 +525,7 @@ Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = TextMuted)
 }
 }
 item {
-DuitCard(modifier = Modifier.fillMaxWidth().clickable { showLangPopup = true }) {
+DuitCard(onClick = { showLangPopup = true }, modifier = Modifier.fillMaxWidth()) {
 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
 Text("🌐", fontSize = 22.sp)
@@ -539,7 +539,7 @@ Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = TextMuted)
 }
 }
 item {
-DuitCard(modifier = Modifier.fillMaxWidth().clickable { showCurrencyPopup = true }) {
+DuitCard(onClick = { showCurrencyPopup = true }, modifier = Modifier.fillMaxWidth()) {
 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
 Text("💱", fontSize = 22.sp)
@@ -592,7 +592,7 @@ Spacer(Modifier.height(4.dp))
 Text("DATA & BACKUP", style = MaterialTheme.typography.labelSmall, color = TextMuted, fontWeight = FontWeight.Bold)
 }
 item {
-DuitCard(modifier = Modifier.fillMaxWidth().clickable { showBackupMenu = true }) {
+DuitCard(onClick = { showBackupMenu = true }, modifier = Modifier.fillMaxWidth()) {
 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
 Text("💾", fontSize = 22.sp)
@@ -667,4 +667,5 @@ private fun PasteJsonImportDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = TextMuted) } }
     )
 }
+
 

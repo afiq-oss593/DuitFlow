@@ -429,6 +429,21 @@ fun TransactionEditorSheet(
             }
 
             // Icon selector
+                        PopupAccountAndCategoryRow(
+                accounts = accounts,
+                selectedAccountId = selectedAccountId ?: "",
+                categories = matchingCategories,
+                selectedCategoryName = selectedCategory,
+                selectedSubcategoryName = selectedSubcategory,
+                onSelectAccount = { acc -> selectedAccountId = acc.id },
+                onSelectCategory = { cat ->
+                    selectedCategory = cat.name
+                    selectedIcon = cat.icon
+                    cat.subcategories.firstOrNull()?.let { selectedSubcategory = it }
+                },
+                onSelectSubcategory = { sub -> selectedSubcategory = sub }
+            )
+
             Text("Icon", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -502,4 +517,5 @@ fun TransactionEditorSheet(
 
 }
 }
+
 

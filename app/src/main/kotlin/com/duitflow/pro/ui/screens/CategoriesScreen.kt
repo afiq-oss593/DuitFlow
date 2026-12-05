@@ -1,4 +1,4 @@
-package com.duitflow.pro.ui.screens
+﻿package com.duitflow.pro.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -68,7 +68,8 @@ import com.duitflow.pro.ui.theme.TextSecondary
 fun CategoriesScreen(
     categories: List<CategoryItem>,
     onSaveCategory: (name: String, type: TransactionType, icon: String, subs: List<String>, existingId: String) -> Unit,
-    onDeleteCategory: (CategoryItem) -> Unit
+    onDeleteCategory: (CategoryItem) -> Unit,
+    onBack: () -> Unit = {}
 ) {
     var selectedType by remember { mutableStateOf(TransactionType.EXPENSE) }
     var editingCategory by remember { mutableStateOf<CategoryItem?>(null) }
@@ -101,7 +102,11 @@ fun CategoriesScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onBack) { Text("← Settings", color = EmeraldPrimary, fontWeight = FontWeight.Bold) }
+                Spacer(Modifier.width(8.dp))
                 Text("Categories", style = MaterialTheme.typography.headlineMedium, color = TextPrimary)
+            }
                 Button(
                     onClick = {
                         editingCategory = null
@@ -194,7 +199,7 @@ fun CategoriesScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(cat.name, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                                 Text(
-                                    "${cat.subcategories.size} subcategories · Tap to edit",
+                                    "${cat.subcategories.size} subcategories • Tap to edit",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = TextMuted
                                 )
@@ -298,3 +303,5 @@ private fun CategoryEditorDialog(
         }
     )
 }
+
+

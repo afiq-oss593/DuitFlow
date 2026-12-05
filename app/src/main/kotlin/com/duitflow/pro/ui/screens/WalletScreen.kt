@@ -96,7 +96,10 @@ fun WalletScreen(
     onDeleteCommitment: (CommitmentItem) -> Unit,
     onAddPurchasedItem: (name: String, amount: Double, date: String, note: String) -> Unit,
     onDeletePurchasedItem: (PurchasedItem) -> Unit,
-    onQuickIncome: (title: String, amount: Double) -> Unit = { _, _ -> }
+    onQuickIncome: (title: String, amount: Double) -> Unit = { _, _ -> },
+    incomeTransactions: List<com.duitflow.pro.data.model.TransactionItem> = emptyList(),
+    onUpdateIncome: (com.duitflow.pro.data.model.TransactionItem) -> Unit = {},
+    onDeleteIncome: (com.duitflow.pro.data.model.TransactionItem) -> Unit = {}
 ) {
     var selectedSubTab by remember { mutableIntStateOf(0) }
     val subTabs = listOf("Accounts", "Goals", "Items")
@@ -109,6 +112,44 @@ fun WalletScreen(
     var showPurchasedDialog by remember { mutableStateOf(false) }
 
     var showQuickIncomeDialog by remember { mutableStateOf(false) }
+    var editingIncomeTx by remember { mutableStateOf<com.duitflow.pro.data.model.TransactionItem?>(null) }
+
+    editingIncomeTx?.let { incTx ->
+        var editTitle by remember { mutableStateOf(incTx.title) }
+        var editAmt by remember { mutableStateOf(if (incTx.amount % 1.0 == 0.0) incTx.amount.toInt().toString() else incTx.amount.toString()) }
+        AlertDialog(
+            onDismissRequest = { editingIncomeTx = null },
+            containerColor = SurfaceDark,
+            title = { Text("✏️ Edit Duit Masuk (Income)", color = TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(value = editTitle, onValueChange = { editTitle = it }, label = { Text("Sumber / Catatan") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = editAmt, onValueChange = { editAmt = it }, label = { Text("Jumlah ($currency)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+                }
+            },
+            confirmButton = {
+                val parsed = editAmt.toDoubleOrNull()
+                Button(
+                    onClick = {
+                        if (parsed != null && parsed > 0) {
+                            onUpdateIncome(incTx.copy(title = editTitle.ifBlank { "Income" }, amount = parsed))
+                            editingIncomeTx = null
+                        }
+                    },
+                    enabled = parsed != null && parsed > 0,
+                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = BackgroundDark)
+                ) { Text("Simpan", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { onDeleteIncome(incTx); editingIncomeTx = null }) { Text("Padam", color = RoseExpense) }
+                    TextButton(onClick = { editingIncomeTx = null }) { Text("Batal", color = TextMuted) }
+                }
+            }
+        )
+    }
+
+    if (showQuickIncomeDialog) {
 
     if (showQuickIncomeDialog) {
         var incTitle by remember { mutableStateOf("Gaji / Duit Masuk") }
@@ -255,6 +296,8 @@ fun WalletScreen(
                 accounts = accounts,
                 currency = currency,
                 onQuickIncomeClick = { showQuickIncomeDialog = true },
+                incomeList = incomeTransactions,
+                onEditIncomeClick = { editingIncomeTx = it },
                 onAddAccount = {
                     editingAccount = null
                     showAccountDialog = true
@@ -292,6 +335,8 @@ private fun AccountsSubTab(
     accounts: List<Account>,
     currency: String,
     onQuickIncomeClick: () -> Unit = {},
+    incomeList: List<com.duitflow.pro.data.model.TransactionItem> = emptyList(),
+    onEditIncomeClick: (com.duitflow.pro.data.model.TransactionItem) -> Unit = {},
     onAddAccount: () -> Unit,
     onEditAccount: (Account) -> Unit,
     onDeleteAccount: (Account) -> Unit
@@ -518,7 +563,10 @@ private fun ItemsSubTab(
     onDeleteCommitment: (CommitmentItem) -> Unit,
     onAddPurchasedItem: () -> Unit,
     onDeletePurchasedItem: (PurchasedItem) -> Unit,
-    onQuickIncome: (title: String, amount: Double) -> Unit = { _, _ -> }
+    onQuickIncome: (title: String, amount: Double) -> Unit = { _, _ -> },
+    incomeTransactions: List<com.duitflow.pro.data.model.TransactionItem> = emptyList(),
+    onUpdateIncome: (com.duitflow.pro.data.model.TransactionItem) -> Unit = {},
+    onDeleteIncome: (com.duitflow.pro.data.model.TransactionItem) -> Unit = {}
 ) {
     val monthlyTotal = commitments.sumOf { it.amount }
     LazyColumn(
@@ -646,7 +694,7 @@ private fun ItemsSubTab(
                             Text(
                                 buildString {
                                     append(p.date)
-                                    if (p.note.isNotBlank()) append(" Â· ${p.note}")
+                                    if (p.note.isNotBlank()) append(" • ${p.note}")
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = TextMuted
@@ -968,6 +1016,8 @@ private fun AddPurchasedItemDialog(
         }
     )
 }
+
+
 
 
 

@@ -1,4 +1,4 @@
-package com.duitflow.pro.ui.components
+﻿package com.duitflow.pro.ui.components
 
 import android.content.Context
 import android.net.Uri
@@ -194,7 +194,7 @@ fun CameraReceiptCaptureDialog(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    "On-device ML Kit OCR · No data leaves your phone",
+                    "On-device ML Kit OCR • No data leaves your phone",
                     style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary
                 )
@@ -263,3 +263,4 @@ private fun captureReceiptPhoto(
         }
     )
 }
+
