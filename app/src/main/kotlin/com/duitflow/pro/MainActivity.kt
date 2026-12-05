@@ -67,7 +67,6 @@ enum class BottomTab(val label: String, val icon: ImageVector) {
 class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
-        runCatching { com.duitflow.pro.data.remote.SupabaseProvider.createClient().handleDeeplinks(intent) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -302,6 +301,7 @@ private fun DuitFlowRoot(vm: MainViewModel) {
         }
     }
 }
+
 
 
 

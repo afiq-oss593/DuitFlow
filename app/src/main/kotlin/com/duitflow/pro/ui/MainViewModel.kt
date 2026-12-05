@@ -1,4 +1,6 @@
-﻿package com.duitflow.pro.ui
+﻿import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.providers.Google
+package com.duitflow.pro.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -327,5 +329,15 @@ class MainViewModel(private val repo: DuitFlowRepository) : ViewModel() {
             return MainViewModel(repo) as T
         }
     }
-}
 
+    suspend fun signInWithGoogle() {
+        runCatching {
+            com.duitflow.pro.data.remote.SupabaseClientProvider.createClient(getApplication()).auth.signInWith(
+                provider = Google,
+                redirectUrl = "com.duitflow.pro://login-callback"
+            )
+        }.onFailure {
+            showMessage("Ralat Google Sign-In: ${it.message}")
+        }
+    }
+}
