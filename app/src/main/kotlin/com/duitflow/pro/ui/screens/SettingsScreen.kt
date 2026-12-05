@@ -417,3 +417,63 @@ Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = TextMuted)
 }
 }
 }
+
+@Composable
+private fun AllocationEditorDialog(
+    needs: Int,
+    wants: Int,
+    invest: Int,
+    onDismiss: () -> Unit,
+    onSave: (Int, Int, Int) -> Unit
+) {
+    var nText by remember { mutableStateOf(needs.toString()) }
+    var wText by remember { mutableStateOf(wants.toString()) }
+    var iText by remember { mutableStateOf(invest.toString()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = SurfaceDark,
+        title = { Text("50 / 30 / 20 Budget Split (%)", color = TextPrimary, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = nText, onValueChange = { nText = it }, label = { Text("Needs / Keperluan (%)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = wText, onValueChange = { wText = it }, label = { Text("Wants / Kemahuan (%)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = iText, onValueChange = { iText = it }, label = { Text("Invest / Simpanan (%)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                onSave(nText.toIntOrNull() ?: 50, wText.toIntOrNull() ?: 30, iText.toIntOrNull() ?: 20)
+            }, colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)) {
+                Text("Save", color = BackgroundDark, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = TextMuted) } }
+    )
+}
+
+@Composable
+private fun PasteJsonImportDialog(
+    onDismiss: () -> Unit,
+    onImport: (String) -> Unit
+) {
+    var rawJson by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = SurfaceDark,
+        title = { Text("Paste Backup JSON", color = TextPrimary, fontWeight = FontWeight.Bold) },
+        text = {
+            OutlinedTextField(
+                value = rawJson,
+                onValueChange = { rawJson = it },
+                placeholder = { Text("Paste backup text here...") },
+                modifier = Modifier.fillMaxWidth().height(140.dp)
+            )
+        },
+        confirmButton = {
+            Button(onClick = { if (rawJson.isNotBlank()) onImport(rawJson.trim()) }, colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)) {
+                Text("Restore", color = BackgroundDark, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = TextMuted) } }
+    )
+}

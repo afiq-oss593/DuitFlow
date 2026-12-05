@@ -339,7 +339,7 @@ private fun AccountsSubTab(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            MalaysiaAccountLogo(name = account.name, sizeDp = 40)
+                            MalaysiaAccountLogo(name = acc.name, sizeDp = 40)
                             Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(acc.name, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
@@ -522,7 +522,7 @@ private fun ItemsSubTab(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        MalaysiaAccountLogo(name = account.name, sizeDp = 40)
+                        MalaysiaAccountLogo(name = acc.name, sizeDp = 40)
                     }
                 }
             }
@@ -903,5 +903,6 @@ private fun AddPurchasedItemDialog(
         }
     )
 }
+
 
 
