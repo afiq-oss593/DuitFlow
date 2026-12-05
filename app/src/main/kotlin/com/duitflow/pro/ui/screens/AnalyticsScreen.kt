@@ -1,4 +1,4 @@
-package com.duitflow.pro.ui.screens
+﻿package com.duitflow.pro.ui.screens
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -270,8 +270,8 @@ fun AnalyticsScreen(
                     Column(horizontalAlignment = Alignment.End) {
                         Text("Limit: ${formatMoney(settings.dailyLimit, settings.currencySymbol)}/day", style = MaterialTheme.typography.labelSmall, color = TextMuted)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("● Normal", style = MaterialTheme.typography.labelSmall, color = EmeraldPrimary)
-                            Text("● Over limit", style = MaterialTheme.typography.labelSmall, color = RoseExpense)
+                            Text("â— Normal", style = MaterialTheme.typography.labelSmall, color = EmeraldPrimary)
+                            Text("â— Over limit", style = MaterialTheme.typography.labelSmall, color = RoseExpense)
                         }
                     }
                 }
@@ -437,3 +437,4 @@ fun AnalyticsScreen(
         }
     }
 }
+

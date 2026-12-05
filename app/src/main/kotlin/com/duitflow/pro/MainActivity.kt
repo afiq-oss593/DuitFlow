@@ -222,6 +222,7 @@ private fun DuitFlowRoot(vm: MainViewModel) {
                     incomeTransactions = transactions.filter { it.type == com.duitflow.pro.data.model.TransactionType.INCOME },
                     onUpdateIncome = { vm.saveTransaction(it) },
                     onDeleteIncome = { vm.deleteTransaction(it) },
+                    onLogInstallmentExpense = { iTitle, iAmt, wId, wName, iDate -> vm.saveTransaction(TransactionItem(id = "", title = iTitle, amount = iAmt, type = com.duitflow.pro.data.model.TransactionType.EXPENSE, category = "Keperluan", subcategory = "Installment", accountId = wId, accountName = wName, date = iDate, icon = "credit_card")) },
                     onQuickIncome = { incTitle, incAmt ->
                         val targetAcc = accounts.firstOrNull()
                         vm.saveTransaction(
@@ -288,6 +289,7 @@ private fun DuitFlowRoot(vm: MainViewModel) {
         }
     }
 }
+
 
 
 

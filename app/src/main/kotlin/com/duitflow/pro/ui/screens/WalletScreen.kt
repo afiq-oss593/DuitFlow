@@ -61,6 +61,7 @@ import com.duitflow.pro.data.model.GoalItem
 import com.duitflow.pro.data.model.PurchasedItem
 import com.duitflow.pro.ui.components.AnimatedAccountAppear
 import com.duitflow.pro.ui.components.DuitCard
+import com.duitflow.pro.ui.components.InstallmentsSubTab
 import com.duitflow.pro.ui.components.MalaysiaAccountLogo
 import com.duitflow.pro.ui.components.MalaysiaAccountSelectorDialog
 import com.duitflow.pro.ui.components.EmptyStateCard
@@ -99,10 +100,11 @@ fun WalletScreen(
     onQuickIncome: (title: String, amount: Double) -> Unit = { _, _ -> },
     incomeTransactions: List<com.duitflow.pro.data.model.TransactionItem> = emptyList(),
     onUpdateIncome: (com.duitflow.pro.data.model.TransactionItem) -> Unit = {},
-    onDeleteIncome: (com.duitflow.pro.data.model.TransactionItem) -> Unit = {}
+    onDeleteIncome: (com.duitflow.pro.data.model.TransactionItem) -> Unit = {},
+    onLogInstallmentExpense: (title: String, amount: Double, walletId: String, walletName: String, date: String) -> Unit = { _, _, _, _, _ -> }
 ) {
     var selectedSubTab by remember { mutableIntStateOf(0) }
-    val subTabs = listOf("Accounts", "Goals", "Items")
+    val subTabs = listOf("Accounts", "Goals", "Installments", "Items")
 
     var editingAccount by remember { mutableStateOf<Account?>(null) }
     var showAccountDialog by remember { mutableStateOf(false) }
@@ -317,6 +319,8 @@ fun WalletScreen(
                 onDeleteGoal = onDeleteGoal
             )
 
+            2 -> InstallmentsSubTab(accounts = accounts, currency = currency, onLogInstallmentExpense = onLogInstallmentExpense)
+            2 -> InstallmentsSubTab(accounts = accounts, currency = currency, onLogInstallmentExpense = onLogInstallmentExpense)
             else -> ItemsSubTab(
                 commitments = commitments,
                 purchasedItems = purchasedItems,
@@ -566,7 +570,8 @@ private fun ItemsSubTab(
     onQuickIncome: (title: String, amount: Double) -> Unit = { _, _ -> },
     incomeTransactions: List<com.duitflow.pro.data.model.TransactionItem> = emptyList(),
     onUpdateIncome: (com.duitflow.pro.data.model.TransactionItem) -> Unit = {},
-    onDeleteIncome: (com.duitflow.pro.data.model.TransactionItem) -> Unit = {}
+    onDeleteIncome: (com.duitflow.pro.data.model.TransactionItem) -> Unit = {},
+    onLogInstallmentExpense: (title: String, amount: Double, walletId: String, walletName: String, date: String) -> Unit = { _, _, _, _, _ -> }
 ) {
     val monthlyTotal = commitments.sumOf { it.amount }
     LazyColumn(
@@ -1016,6 +1021,8 @@ private fun AddPurchasedItemDialog(
         }
     )
 }
+
+
 
 
 
