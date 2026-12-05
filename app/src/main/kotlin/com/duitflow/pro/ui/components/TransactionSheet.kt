@@ -430,9 +430,9 @@ fun TransactionEditorSheet(
 
             // Icon selector
                         PopupAccountAndCategoryRow(
-                accounts = accounts,
+                accounts = accounts.toTypedArray(),
                 selectedAccountId = selectedAccountId ?: "",
-                categories = matchingCategories,
+                categories = matchingCategories.toTypedArray(),
                 selectedCategoryName = selectedCategory,
                 selectedSubcategoryName = selectedSubcategory,
                 onSelectAccount = { acc -> selectedAccountId = acc.id },
@@ -491,6 +491,7 @@ fun TransactionEditorSheet(
 
 }
 }
+
 
 
 

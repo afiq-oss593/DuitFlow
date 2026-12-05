@@ -183,9 +183,9 @@ fun MalaysiaAccountSelectorDialog(
 
 @Composable
 fun PopupAccountAndCategoryRow(
-accounts: Iterable,
+accounts: Array<Account>,
 selectedAccountId: String,
-categories: Iterable,
+categories: Array<CategoryItem>,
 selectedCategoryName: String,
 selectedSubcategoryName: String = "",
 onSelectAccount: (Account) -> Unit,
@@ -317,3 +317,4 @@ confirmButton = { TextButton(onClick = { showSubPop = false }) { Text("Tutup", c
 )
 }
 }
+
