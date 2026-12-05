@@ -16,6 +16,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -47,6 +48,7 @@ import com.duitflow.pro.ui.screens.AutoTrackRulesScreen
 import com.duitflow.pro.ui.screens.CategoriesScreen
 import com.duitflow.pro.ui.screens.HomeScreen
 import com.duitflow.pro.ui.screens.SettingsScreen
+import com.duitflow.pro.ui.screens.TransactionsScreen
 import com.duitflow.pro.ui.screens.WalletScreen
 import com.duitflow.pro.ui.theme.BackgroundDark
 import com.duitflow.pro.ui.theme.DuitFlowTheme
@@ -58,7 +60,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 enum class BottomTab(val label: String, val icon: ImageVector) {
-    HOME("Home", Icons.Rounded.Home),
+    HOME("Home", Icons.Rounded.Home), TRANSACTIONS("Transactions", Icons.Rounded.ReceiptLong),
     WALLET("Wallet", Icons.Rounded.AccountBalanceWallet),
     ANALYTICS("Analytics", Icons.Rounded.BarChart),
         SETTINGS("Settings", Icons.Rounded.Settings)
@@ -219,7 +221,7 @@ private fun DuitFlowRoot(vm: MainViewModel) {
                     }
                 )
 
-                BottomTab.WALLET -> WalletScreen(
+                BottomTab.TRANSACTIONS -> TransactionsScreen(transactions = transactions, accounts = accounts, categories = categories, selectedMonth = selectedMonth, settings = settings, onPrevMonth = vm::previousMonth, onNextMonth = vm::nextMonth, onAddTransaction = { editingTx = null; showTxSheet = true }, onEditTransaction = { tx -> editingTx = tx; showTxSheet = true }, onDeleteTransaction = vm::deleteTransaction, onLogNextInstallment = { nextTx -> vm.saveTransaction(nextTx) }); BottomTab.WALLET -> WalletScreen(
                     accounts = accounts,
                     goals = goals,
                     commitments = commitments,
@@ -312,6 +314,7 @@ private fun DuitFlowRoot(vm: MainViewModel) {
         }
     }
 }
+
 
 
 

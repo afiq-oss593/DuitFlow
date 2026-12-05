@@ -1,11 +1,6 @@
 ﻿package com.duitflow.pro.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -70,13 +65,13 @@ fun WalletScreen(
     var showCreateGroupScreen by remember { mutableStateOf(false) }
     var addingToGroup by remember { mutableStateOf<String?>(null) }
     var viewingAccountHistory by remember { mutableStateOf<Account?>(null) }
+    var confirmDeleteAccount by remember { mutableStateOf<Account?>(null) }
 
     var showGoalDialog by remember { mutableStateOf(false) }
     var topUpGoalTarget by remember { mutableStateOf<GoalItem?>(null) }
     var showCommitmentDialog by remember { mutableStateOf(false) }
     var showPurchasedDialog by remember { mutableStateOf(false) }
 
-    // SKRIN 2: Create Group
     if (showCreateGroupScreen) {
         CreateGroupFullScreen(
             onCancel = { showCreateGroupScreen = false },
@@ -88,7 +83,6 @@ fun WalletScreen(
         return
     }
 
-    // SKRIN 3 & 4: New Account + Choose Logo (Library / Custom)
     addingToGroup?.let { targetGrp ->
         NewAccountFullScreen(
             initialGroup = targetGrp,
@@ -104,128 +98,119 @@ fun WalletScreen(
         return
     }
 
-    // HALAMAN PENUH SEJARAH TRANSAKSI MENGIKUT WALLET YANG DIKETIK
-    viewingAccountHistory?.let { selectedMethod ->
-        BackHandler { viewingAccountHistory = null }
-        val methodTxs = allTransactions.filter {
-            it.type == TransactionType.EXPENSE &&
-            (it.accountId == selectedMethod.id || it.accountName.equals(selectedMethod.name, ignoreCase = true))
-        }
-        val totalMethodSpent = methodTxs.sumOf { it.amount }
-
-        Column(modifier = Modifier.fillMaxSize().background(BackgroundDark)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                IconButton(onClick = { viewingAccountHistory = null }) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = TextPrimary)
-                }
-                AccountLogoWithCustom(accountName = selectedMethod.name, sizeDp = 38)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(selectedMethod.name, style = MaterialTheme.typography.titleLarge, color = TextPrimary, fontWeight = FontWeight.Black)
-                    Text("${methodTxs.size} transaksi direkodkan", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                }
-                var showConfirmDeleteAcc by remember { mutableStateOf(false) }
-                if (showConfirmDeleteAcc) {
-                    AlertDialog(
-                        onDismissRequest = { showConfirmDeleteAcc = false },
-                        containerColor = SurfaceDark,
-                        title = { Text("Padam Akaun ${selectedMethod.name}?", color = TextPrimary, fontWeight = FontWeight.Bold) },
-                        text = { Text("Akaun ini akan dibuang daripada senarai Wallet anda.", color = TextSecondary) },
-                        confirmButton = {
-                            Button(
-                                onClick = {
-                                    onDeleteAccount(selectedMethod)
-                                    showConfirmDeleteAcc = false
-                                    viewingAccountHistory = null
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = RoseExpense)
-                            ) { Text("Padam Akaun", color = Color.White, fontWeight = FontWeight.Bold) }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showConfirmDeleteAcc = false }) { Text("Batal", color = TextMuted) }
-                        }
-                    )
-                }
-                TextButton(onClick = { showConfirmDeleteAcc = true }) {
-                    Text("Padam Akaun", color = RoseExpense, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 36.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                item {
-                    DuitCard(containerColor = SurfaceElevated) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("JUMLAH DIBELANJAKAN (${selectedMethod.name.uppercase()})", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                            Text(formatMoney(totalMethodSpent, currency), style = MaterialTheme.typography.headlineMedium, color = RoseExpense, fontWeight = FontWeight.Black)
-                        }
-                    }
-                }
-
-                if (methodTxs.isEmpty()) {
-                    item {
-                        DuitCard {
-                            Column(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Text("Tiada transaksi lagi", color = TextPrimary, fontWeight = FontWeight.Bold)
-                                Spacer(Modifier.height(4.dp))
-                                Text("Perbelanjaan yang dibayar guna ${selectedMethod.name} akan dipaparkan di sini.", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                    }
-                } else {
-                    items(methodTxs, key = { it.id }) { tx ->
-                        DuitCard(containerColor = SurfaceDark) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(tx.title, style = MaterialTheme.typography.titleMedium, color = TextPrimary, fontWeight = FontWeight.Bold)
-                                    Text(
-                                        text = if (tx.subcategory.isNotBlank()) "${tx.category} • ${tx.subcategory}" else tx.category,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = TextSecondary
-                                    )
-                                    Text(tx.date, style = MaterialTheme.typography.labelSmall, color = TextMuted)
-                                }
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(formatMoney(tx.amount, currency), style = MaterialTheme.typography.titleMedium, color = RoseExpense, fontWeight = FontWeight.Bold)
-                                    IconButton(
-                                        onClick = { onDeleteIncome(tx) },
-                                        modifier = Modifier.size(30.dp)
-                                    ) {
-                                        Icon(Icons.Rounded.DeleteOutline, contentDescription = "Padam Log", tint = RoseExpense, modifier = Modifier.size(18.dp))
-                                    }
-                                }
-                            }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        return
-
-    if (showGoalDialog) {
-        var gName by remember { mutableStateOf("") }
-        var gTarget by remember { mutableStateOf("") }
-        var gSaved by remember { mutableStateOf("0") }
+    confirmDeleteAccount?.let { accToDel ->
         AlertDialog(
-            onDismissRequest = { showGoalDialog = false },
+            onDismissRequest = { confirmDeleteAccount = null },
             containerColor = SurfaceDark,
-            title = { Text("New Savings Goal", color = TextPrimary, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            title = { Text("Padam Akaun ${accToDel.name}?", color = TextPrimary, fontWeight = FontWeight.Bold) },
+            text = { Text("Akaun ini akan dibuang daripada senarai Wallet anda.", color = TextSecondary) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onDeleteAccount(accToDel)
+                        confirmDeleteAccount = null
+                        viewingAccountHistory = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = RoseExpense)
+                ) { Text("Padam Akaun", color = Color.White, fontWeight = FontWeight.Bold) }
+            },
+dismissButton = {
+TextButton(onClick = { confirmDeleteAccount = null }) { Text("Batal", color = TextMuted) }
+}
+)
+}
+viewingAccountHistory?.let { selectedMethod ->
+BackHandler { viewingAccountHistory = null }
+val methodTxs = allTransactions.filter {
+it.type == TransactionType.EXPENSE &&
+(it.accountId == selectedMethod.id || it.accountName.equals(selectedMethod.name, ignoreCase = true))
+}
+val totalMethodSpent = methodTxs.sumOf { it.amount }
+Column(modifier = Modifier.fillMaxSize().background(BackgroundDark)) {
+Row(
+modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
+verticalAlignment = Alignment.CenterVertically,
+horizontalArrangement = Arrangement.spacedBy(10.dp)
+) {
+IconButton(onClick = { viewingAccountHistory = null }) {
+Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = TextPrimary)
+}
+AccountLogoWithCustom(accountName = selectedMethod.name, sizeDp = 38)
+Column(modifier = Modifier.weight(1f)) {
+Text(selectedMethod.name, style = MaterialTheme.typography.titleLarge, color = TextPrimary, fontWeight = FontWeight.Black)
+Text("${methodTxs.size} transaksi direkodkan", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+}
+TextButton(onClick = { confirmDeleteAccount = selectedMethod }) {
+Text("Padam Akaun", color = RoseExpense, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+}
+}
+LazyColumn(
+modifier = Modifier.fillMaxSize(),
+contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 36.dp),
+verticalArrangement = Arrangement.spacedBy(10.dp)
+) {
+item {
+DuitCard(containerColor = SurfaceElevated) {
+Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+Text("JUMLAH DIBELANJAKAN (${selectedMethod.name.uppercase()})", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+Text(formatMoney(totalMethodSpent, currency), style = MaterialTheme.typography.headlineMedium, color = RoseExpense, fontWeight = FontWeight.Black)
+}
+}
+}
+if (methodTxs.isEmpty()) {
+item {
+DuitCard {
+Column(
+modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+horizontalAlignment = Alignment.CenterHorizontally
+) {
+Text("Tiada transaksi lagi", color = TextPrimary, fontWeight = FontWeight.Bold)
+Spacer(Modifier.height(4.dp))
+Text("Perbelanjaan yang dibayar guna ${selectedMethod.name} akan dipaparkan di sini.", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+}
+}
+}
+} else {
+items(methodTxs, key = { it.id }) { tx ->
+DuitCard(containerColor = SurfaceDark) {
+Row(
+modifier = Modifier.fillMaxWidth(),
+verticalAlignment = Alignment.CenterVertically,
+horizontalArrangement = Arrangement.SpaceBetween
+) {
+Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+Text(tx.title, style = MaterialTheme.typography.titleMedium, color = TextPrimary, fontWeight = FontWeight.Bold)
+Text(
+text = if (tx.subcategory.isNotBlank()) "${tx.category} • ${tx.subcategory}" else tx.category,
+style = MaterialTheme.typography.bodySmall,
+color = TextSecondary
+)
+Text(tx.date, style = MaterialTheme.typography.labelSmall, color = TextMuted)
+}
+Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+Text(formatMoney(tx.amount, currency), style = MaterialTheme.typography.titleMedium, color = RoseExpense, fontWeight = FontWeight.Bold)
+IconButton(onClick = { onDeleteIncome(tx) }, modifier = Modifier.size(30.dp)) {
+Icon(Icons.Rounded.DeleteOutline, contentDescription = "Padam Log", tint = RoseExpense, modifier = Modifier.size(18.dp))
+}
+}
+}
+}
+}
+}
+}
+}
+return
+}
+if (showGoalDialog) {
+var gName by remember { mutableStateOf("") }
+var gTarget by remember { mutableStateOf("") }
+var gSaved by remember { mutableStateOf("0") }
+AlertDialog(
+onDismissRequest = { showGoalDialog = false },
+containerColor = SurfaceDark,
+title = { Text("New Savings Goal", color = TextPrimary, fontWeight = FontWeight.Bold) },
+text = {
+Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
 OutlinedTextField(value = gName, onValueChange = { gName = it }, label = { Text("Goal Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
 OutlinedTextField(value = gTarget, onValueChange = { gTarget = it }, label = { Text("Target ($currency)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
 OutlinedTextField(value = gSaved, onValueChange = { gSaved = it }, label = { Text("Saved ($currency)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
@@ -301,7 +286,7 @@ val totalOut = remember(allTransactions) { allTransactions.filter { it.type == T
 val netWorth = totalIn - totalOut
 Box(modifier = Modifier.fillMaxSize().background(BackgroundDark)) {
 Column(modifier = Modifier.fillMaxSize()) {
-// Bar Atas: Tab "Accounts | Goals | Items" + Butang "+" di Penjuru Kanan untuk Create Group (Gaya Gambar 2)
+// Bar Atas: Tab "Accounts | Goals | Items" + Butang "+" di Penjuru Kanan untuk Create Group
 Row(
 modifier = Modifier
 .fillMaxWidth()
@@ -333,7 +318,6 @@ modifier = Modifier
 }
 }
 }
-// Butang "+" di atas kanan untuk Create Group
 Box(
 modifier = Modifier
 .size(34.dp)
@@ -352,7 +336,6 @@ modifier = Modifier.fillMaxSize(),
 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 104.dp),
 verticalArrangement = Arrangement.spacedBy(16.dp)
 ) {
-// Kad Ringkasan Atas (Gaya Gambar 1 & Gambar 2 — Tanpa butang Income / Payment Method)
 item {
 DuitCard(containerColor = SurfaceDark) {
 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -382,7 +365,6 @@ Text(formatMoney(totalOut, currency), color = RoseExpense, fontWeight = FontWeig
 }
 }
 }
-// Susunan Kumpulan Kad Bertingkat Berwarna (Gaya Gambar 2)
 items(allGroups, key = { it }) { grpName ->
 val groupAccounts = accounts.filter {
 WalletGroupStorage.getAccountGroup(context, it.name, it.type).equals(grpName, ignoreCase = true)
@@ -396,7 +378,6 @@ it.type == TransactionType.EXPENSE &&
 val isCollapsed = collapsedGroups[grpName] == true
 val isCustomGroup = grpName !in WalletGroupStorage.defaultGroups
 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-// Header Kumpulan (cth: CASH   -RM12.28)
 Row(
 modifier = Modifier
 .fillMaxWidth()
@@ -445,7 +426,6 @@ contentAlignment = Alignment.Center
 Text("+ Tambah akaun dalam $grpName", color = TextMuted, fontSize = 12.sp)
 }
 } else {
-// Kad Bertingkat Berwarna (Stacked Deck)
 Column(
 modifier = Modifier
 .fillMaxWidth()
@@ -462,7 +442,7 @@ val cardTint = getBrandCardTint(acc.name, acc.colorHex)
 Box(
 modifier = Modifier
 .fillMaxWidth()
-.height(if (isLast) 96.dp else 64.dp)
+.height(if (isLast) 92.dp else 64.dp)
 .background(
 Brush.horizontalGradient(
 listOf(cardTint, cardTint.copy(alpha = 0.72f))
@@ -573,7 +553,6 @@ IconButton(onClick = { onDeletePurchasedItem(p) }) { Icon(Icons.Rounded.DeleteOu
 }
 }
 }
-// Butang Pil Terapung "+ Add account" di Penjuru Bawah Kanan (Gaya Gambar 1)
 if (selectedSubTab == 0) {
 Button(
 onClick = { addingToGroup = "E-Wallets" },
@@ -605,8 +584,3 @@ low.contains("gx") -> Color(0xFF281947)
 else -> parseColorHex(fallbackHex).copy(alpha = 0.28f)
 }
 }
-
-
-
-
-
