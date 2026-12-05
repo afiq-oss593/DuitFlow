@@ -28,11 +28,7 @@ object DuitFlowWidgetUpdater {
         val appContext = context.applicationContext
         CoroutineScope(Dispatchers.IO).launch {
             runCatching {
-                val db = Room.databaseBuilder(
-                    appContext,
-                    DuitFlowDatabase::class.java,
-                    "duitflow.db"
-                ).fallbackToDestructiveMigration().build()
+                val db = DuitFlowDatabase.create(appContext)
 
                 val accounts = db.accountDao().observeAll().first()
                 val allTxs = db.transactionDao().observeAll().first().filter { !it.isDeleted }
@@ -136,3 +132,10 @@ override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appW
 DuitFlowWidgetUpdater.refreshAll(context)
 }
 }
+
+
+
+
+
+
+

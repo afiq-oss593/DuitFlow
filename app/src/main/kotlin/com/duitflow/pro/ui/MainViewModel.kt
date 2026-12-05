@@ -102,9 +102,30 @@ class MainViewModel(private val repo: DuitFlowRepository) : ViewModel() {
 
             val curCats = repo.categories.first()
             listOf(
-                Triple("Keperluan", "clay_home", listOf("Makan & Minum", "Bil & Utiliti", "Minyak & Tol", "Barang Dapur", "Personal Care", "Sewa / Rumah", "Kesihatan")),
-                Triple("Kemahuan", "clay_bag", listOf("Shopping", "Leisure", "Kopi & Lepak", "Travel", "Gajet & Hobi")),
-                Triple("Pelaburan", "clay_invest", listOf("ASB / Tabung Haji", "Emas", "Saham / ETF", "Simpanan Kecemasan")),
+                Triple("Keperluan", "clay_home", listOf("Makan", "Minum", "Minyak", "Bil", "Personal Care", "Barang Dapur", "Kesihatan")),
+                Triple("Kemahuan", "clay_bag", listOf("Makan", "Minum", "Leisure", "Entertainment", "Saja")),
+                Triple("Pelaburan", "clay_invest", listOf("Moomoo Malaysia", "ASNB Ria", "TNG GOinvest", "Versa Emas", "Versa ETF", "Luno Malaysia", "Emas Fizikal")),
+                Triple("Akhirat", "clay_mosque", listOf("Sedekah", "Zakat / Wakaf", "Keluarga"))
+            ).forEach { (cName, cIcon, cSubs) ->
+                val existing = curCats.firstOrNull { it.name.equals(cName, ignoreCase = true) }
+                if (existing == null) {
+                    repo.saveCategory(
+                        com.duitflow.pro.data.model.CategoryItem(
+                            id = "",
+                            name = cName,
+                            type = com.duitflow.pro.data.model.TransactionType.EXPENSE,
+                            icon = cIcon,
+                            subcategories = cSubs
+                        )
+                    )
+                } else {
+                    val mergedSubs = (existing.subcategories + cSubs).distinct()
+                    if (mergedSubs.size > existing.subcategories.size) {
+                        repo.saveCategory(existing.copy(subcategories = mergedSubs))
+                    }
+                }
+            }
+            if (false) listOf(
                 Triple("Akhirat", "clay_mosque", listOf("Sedekah", "Zakat", "Infaq / Wakaf", "Ibu Bapa"))
             ).forEach { (cName, cIcon, cSubs) ->
                 val existing = curCats.firstOrNull { it.type == TransactionType.EXPENSE && it.name.equals(cName, ignoreCase = true) }
@@ -369,6 +390,7 @@ class MainViewModel(private val repo: DuitFlowRepository) : ViewModel() {
         }
     }
 }
+
 
 
 
