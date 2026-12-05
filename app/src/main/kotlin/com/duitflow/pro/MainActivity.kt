@@ -67,10 +67,12 @@ enum class BottomTab(val label: String, val icon: ImageVector) {
 class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
+        runCatching { com.duitflow.pro.data.remote.SupabaseClientProvider.createClient().handleDeeplinks(intent) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        runCatching { com.duitflow.pro.data.remote.SupabaseClientProvider.createClient().handleDeeplinks(intent) }
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(BackgroundDark.toArgb()),
             navigationBarStyle = SystemBarStyle.dark(SurfaceDark.toArgb())
@@ -133,6 +135,9 @@ private fun DuitFlowRoot(vm: MainViewModel) {
             },
             onSave = { tx ->
                 vm.saveTransaction(tx)
+            },
+            onDelete = { tx ->
+                vm.deleteTransaction(tx)
             }
         )
     }
@@ -187,6 +192,10 @@ private fun DuitFlowRoot(vm: MainViewModel) {
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            if (showAutoTrackRules) {
+                BackHandler { showAutoTrackRules = false }
+                AutoTrackRulesScreen(rules = autoTrackRules, accounts = accounts, onSaveRule = vm::saveAutoTrackRule, onBack = { showAutoTrackRules = false })
+            } else {
             androidx.compose.animation.Crossfade(targetState = currentTab, label = "tab_fade") { activeTab ->
             when (activeTab) {
                 BottomTab.HOME -> HomeScreen(
@@ -277,6 +286,7 @@ private fun DuitFlowRoot(vm: MainViewModel) {
                             lastSyncMs = lastSyncMs,
                             authBusy = authBusy,
                             onSignIn = vm::signIn,
+                            onGoogleSignIn = vm::signInWithGoogle,
                             onSignUp = vm::signUp,
                             onSignOut = vm::signOut,
                             onSyncNow = vm::syncNow,
@@ -298,9 +308,11 @@ private fun DuitFlowRoot(vm: MainViewModel) {
                 }
             }
             }
+            }
         }
     }
 }
+
 
 
 
