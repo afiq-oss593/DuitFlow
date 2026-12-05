@@ -84,8 +84,7 @@ fun TransactionsScreen(
                 tx.title.contains(q, ignoreCase = true) ||
                 tx.category.contains(q, ignoreCase = true) ||
                 tx.subcategory.contains(q, ignoreCase = true) ||
-                tx.accountName.contains(q, ignoreCase = true) ||
-                tx.note.contains(q, ignoreCase = true)
+                tx.accountName.contains(q, ignoreCase = true)
 
             matchMonth && matchType && matchCategory && matchAccount && matchQuery
         }.sortedByDescending { it.date }
