@@ -396,7 +396,7 @@ fontSize = 15.sp
 }
                     }
 }
-}
+
 private fun getNiceCategoryVisual(category: String, subcategory: String, title: String, isIncome: Boolean): Pair<String, Color> {
 if (isIncome) return "💵" to Color(0xFF0E3326)
 val combined = "$category $subcategory $title".lowercase(Locale.US)
@@ -411,3 +411,4 @@ combined.contains("gunting") || combined.contains("rambut") -> "✂️" to Color
 else -> "🧾" to Color(0xFF1E2532)
 }
 
+}
