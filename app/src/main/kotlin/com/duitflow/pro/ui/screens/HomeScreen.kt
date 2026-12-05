@@ -39,9 +39,11 @@ fun HomeScreen(
     selectedDateFilter: LocalDate?,
     transactions: List<TransactionItem>,
     settings: UserSettings,
-    onPreviousMonth: () -> Unit,
+    onPrevMonth: () -> Unit,
     onNextMonth: () -> Unit,
-    onSelectDateFilter: (LocalDate?) -> Unit,
+    onToggleDateFilter: (LocalDate) -> Unit,
+    onUpdateDailyLimit: (Double) -> Unit = {},
+    onAddFirstTransaction: () -> Unit = {},
     onEditTransaction: (TransactionItem) -> Unit,
     onDeleteTransaction: (TransactionItem) -> Unit
 ) {
@@ -206,7 +208,7 @@ fun HomeScreen(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text("Daily Spending Heatmap", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
 if (selectedDateFilter != null) {
-TextButton(onClick = { onSelectDateFilter(null) }) {
+TextButton(onClick = { selectedDateFilter?.let { onToggleDateFilter(it) } }) {
 Text("Reset Filter", color = EmeraldPrimary, fontSize = 12.sp)
 }
 }
@@ -231,7 +233,7 @@ modifier = Modifier
 .clip(RoundedCornerShape(8.dp))
 .background(cellColor)
 .border(if (isSelected) 2.dp else 0.dp, EmeraldPrimary, RoundedCornerShape(8.dp))
-.clickable { onSelectDateFilter(if (isSelected) null else dateObj) },
+.clickable { onToggleDateFilter(dateObj) },
 contentAlignment = Alignment.Center
 ) {
 Text(d.toString(), color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -405,3 +407,4 @@ combined.contains("gunting") || combined.contains("rambut") -> "✂️" to Color
 else -> "🧾" to Color(0xFF1E2532)
 }
 }
+

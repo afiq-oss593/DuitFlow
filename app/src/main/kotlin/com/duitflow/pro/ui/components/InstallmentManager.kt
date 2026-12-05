@@ -89,7 +89,7 @@ object InstallmentStorage {
 
 @Composable
 fun InstallmentsSubTab(
-    accounts: List<Account>,
+    accounts: Iterable<Account>,
     currency: String,
     onLogInstallmentExpense: (title: String, amount: Double, walletId: String, walletName: String, date: String) -> Unit
 ) {
@@ -253,7 +253,7 @@ Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete", tint = TextMute
 }
 @Composable
 private fun AddInstallmentDialog(
-accounts: List,
+accounts: Iterable<Account>,
 currency: String,
 onDismiss: () -> Unit,
 onSave: (InstallmentPlan) -> Unit
@@ -263,7 +263,7 @@ var monthlyText by remember { mutableStateOf("") }
 var totalMonthsText by remember { mutableStateOf("3") }
 var paidMonthsText by remember { mutableStateOf("1") }
 var dateText by remember { mutableStateOf(LocalDate.now().toString()) }
-var selectedAcc by remember { mutableStateOf(accounts.firstOrNull()) }
+val accItems = accounts.toList(); var selectedAcc by remember { mutableStateOf(accItems.firstOrNull()) }
 var showWalletDropdown by remember { mutableStateOf(false) }
 AlertDialog(
 onDismissRequest = onDismiss,
@@ -299,7 +299,7 @@ Text(selectedAcc?.name ?: "Pilih Wallet", color = TextPrimary, fontWeight = Font
 Text("▾", color = EmeraldPrimary, fontWeight = FontWeight.Black)
 }
 DropdownMenu(expanded = showWalletDropdown, onDismissRequest = { showWalletDropdown = false }) {
-accounts.forEach { acc ->
+accItems.forEach { acc ->
 DropdownMenuItem(
 text = { Text(acc.name) },
 onClick = { selectedAcc = acc; showWalletDropdown = false }
@@ -367,3 +367,4 @@ colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentCol
 dismissButton = { TextButton(onClick = onDismiss) { Text("Batal", color = TextMuted) } }
 )
 }
+
