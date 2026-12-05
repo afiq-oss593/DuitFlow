@@ -394,7 +394,7 @@ private fun AccountsSubTab(
                                 Text(acc.name, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                                 Text(acc.type.label, style = MaterialTheme.typography.labelSmall, color = TextMuted)
                             }
-                             RoseExpense else TextPrimary
+
                             )
                             IconButton(onClick = { onDeleteAccount(acc) }) {
                                 Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete account", tint = TextMuted)
