@@ -26,7 +26,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.DuitFlow">
         <activity
-            android:name=".MainActivity"
+            android:name=".MainActivity" android:launchMode="singleTask"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -50,9 +50,45 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+            <receiver
+            android:name=".widget.DuitFlowSummaryWidget"
+            android:exported="true"
+            android:label="DuitFlow: Ringkasan &amp; Log Pantas (4x2)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_summary_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.DuitFlowQuickBarWidget"
+            android:exported="true"
+            android:label="DuitFlow: Bar Pantas (4x1)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_bar_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.DuitFlowWalletsWidget"
+            android:exported="true"
+            android:label="DuitFlow: Baki Dompet Utama (4x2)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_wallets_info" />
+        </receiver>
     </application>
 
 </manifest>
+
 
 
 

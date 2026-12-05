@@ -1,0 +1,60 @@
+[33mcommit 70220c17aa5f322f748dd6b64faf4469a76d8957[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m)[m
+Author: afiq-oss593 <afiqahnaf821@gmail.com>
+Date:   Sat Dec 5 21:42:10 2026 +0800
+
+    feat: Cadangan C picker, sync TNG, pill ansuran 1-baris, ikon subkategori & animasi
+
+ DuitFlow-debug.apk                                 | Bin [31m69401664[m -> [32m69401692[m bytes
+ app/src/main/AndroidManifest.xml                   |   8 [32m+[m
+ .../pro/ui/components/DuitFlowAnimations.kt        | 124 [32m+++++++++++[m
+ .../pro/ui/components/SubcategoryIconResolver.kt   | 228 [32m+++++++++++++++++++++[m
+ .../com/duitflow/pro/ui/screens/HomeScreen.kt      |  14 [32m+[m[31m-[m
+ .../duitflow/pro/ui/screens/TransactionsScreen.kt  |  10 [32m+[m[31m-[m
+ 6 files changed, 380 insertions(+), 4 deletions(-)
+
+[33mcommit 62f54038ecac9dd52c8d541f87bc924b0b5bee7a[m
+Author: afiq-oss593 <afiqahnaf821@gmail.com>
+Date:   Sat Dec 5 20:17:12 2026 +0800
+
+    feat: Cadangan C live card preview + 2-col picker & sync TNG across Home/Edit
+
+ DuitFlow-debug.apk                                 | Bin [31m0[m -> [32m69401664[m bytes
+ .../main/kotlin/com/duitflow/pro/MainActivity.kt   |   6 [32m+[m[31m-[m
+ .../kotlin/com/duitflow/pro/ui/MainViewModel.kt    |  32 [32m+[m[31m-[m
+ .../duitflow/pro/ui/components/CommonComponents.kt |  46 [32m+[m[31m--[m
+ .../pro/ui/components/MalaysiaCatalogAndPopups.kt  |   9 [32m+[m[31m-[m
+ .../pro/ui/components/WalletGroupsAndPicker.kt     |   4 [32m+[m[31m-[m
+ .../com/duitflow/pro/ui/screens/HomeScreen.kt      | 439 [32m++++++++++++[m[31m---------[m
+ .../duitflow/pro/ui/screens/TransactionsScreen.kt  |  75 [32m+++[m[31m-[m
+ .../com/duitflow/pro/ui/screens/WalletScreen.kt    |  31 [32m+[m[31m-[m
+ 9 files changed, 420 insertions(+), 222 deletions(-)
+
+[33mcommit e83f91ed0b2c8f7d13daa72739f93f8a6cd0e7b7[m
+Author: afiq-oss593 <afiqahnaf821@gmail.com>
+Date:   Sat Dec 5 17:35:59 2026 +0800
+
+    Selesai baiki baris 88 TransactionsScreen dan kompil DuitFlow APK
+
+ app/src/main/kotlin/com/duitflow/pro/ui/screens/TransactionsScreen.kt | 3 [32m+[m[31m--[m
+ 1 file changed, 1 insertion(+), 2 deletions(-)
+
+[33mcommit 6cf4812dc6b7afb7e4391ae0dbb074a37eff4dcb[m
+Author: afiq-oss593 <afiqahnaf821@gmail.com>
+Date:   Sat Dec 5 17:34:04 2026 +0800
+
+    Selesai baiki TransactionsScreen dan kompil DuitFlow APK
+
+ app/src/main/kotlin/com/duitflow/pro/ui/screens/TransactionsScreen.kt | 1 [32m+[m
+ 1 file changed, 1 insertion(+)
+
+[33mcommit 14fe657560c006c3e382a3116d4adc7d808d8fca[m
+Author: afiq-oss593 <afiqahnaf821@gmail.com>
+Date:   Sat Dec 5 17:32:50 2026 +0800
+
+    Binaan lengkap DuitFlow: Halaman penuh Transactions + penapis lengkap, 5 Wallet dipulihkan, 4 Kategori Default & Google Sign-In
+
+ .../main/kotlin/com/duitflow/pro/MainActivity.kt   |   7 [32m+[m[31m-[m
+ .../com/duitflow/pro/ui/screens/HomeScreen.kt      |   1 [32m+[m
+ .../duitflow/pro/ui/screens/TransactionsScreen.kt  | 466 [32m+++++++++++++++++++++[m
+ .../com/duitflow/pro/ui/screens/WalletScreen.kt    | 254 [32m+++++[m[31m------[m
+ 4 files changed, 586 insertions(+), 142 deletions(-)

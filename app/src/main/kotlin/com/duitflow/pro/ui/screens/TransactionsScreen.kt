@@ -423,6 +423,12 @@ modifier = Modifier.fillMaxWidth(),
 verticalAlignment = Alignment.CenterVertically,
 horizontalArrangement = Arrangement.spacedBy(10.dp)
 ) {
+CategorySubcategoryIconBox(
+    category = tx.category,
+    subcategory = tx.subcategory,
+    isIncome = tx.type == TransactionType.INCOME,
+    sizeDp = 44
+)
 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
 Text(
 text = cleanTitle,
@@ -514,6 +520,7 @@ fontSize = 14.sp
 }
 }
 }
+
 
 
 

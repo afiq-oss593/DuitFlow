@@ -1,4 +1,5 @@
 ﻿package com.duitflow.pro
+import com.duitflow.pro.widget.DuitFlowWidgetUpdater
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -94,7 +95,14 @@ private fun DuitFlowRoot(vm: MainViewModel) {
     var currentTab by remember { mutableStateOf(BottomTab.HOME) }
     var showAutoTrackRules by remember { mutableStateOf(false) }
     var showCategoriesScreen by remember { mutableStateOf(false) }
-    var showTxSheet by remember { mutableStateOf(false) }
+    val actCtx = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    var showTxSheet by remember { mutableStateOf(actCtx?.intent?.getBooleanExtra(DuitFlowWidgetUpdater.EXTRA_OPEN_ADD_TX, false) == true) }
+    LaunchedEffect(Unit) {
+        if (actCtx?.intent?.getBooleanExtra(DuitFlowWidgetUpdater.EXTRA_OPEN_ADD_TX, false) == true) {
+            showTxSheet = true
+            actCtx.intent?.removeExtra(DuitFlowWidgetUpdater.EXTRA_OPEN_ADD_TX)
+        }
+    }
     var editingTx by remember { mutableStateOf<TransactionItem?>(null) }
 
     val accounts by vm.accounts.collectAsStateWithLifecycle()
@@ -136,10 +144,10 @@ private fun DuitFlowRoot(vm: MainViewModel) {
                 editingTx = null
             },
             onSave = { tx ->
-                vm.saveTransaction(tx)
+                vm.saveTransaction(tx); actCtx?.let { DuitFlowWidgetUpdater.refreshAll(it) }
             },
             onDelete = { tx ->
-                vm.deleteTransaction(tx)
+                vm.deleteTransaction(tx); actCtx?.let { DuitFlowWidgetUpdater.refreshAll(it) }
             }
         )
     }
@@ -314,6 +322,7 @@ private fun DuitFlowRoot(vm: MainViewModel) {
         }
     }
 }
+
 
 
 
