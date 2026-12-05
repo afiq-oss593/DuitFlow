@@ -1,6 +1,7 @@
-﻿import io.github.jan.supabase.auth.auth
+﻿package com.duitflow.pro.ui
+
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.Google
-package com.duitflow.pro.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -341,3 +342,4 @@ class MainViewModel(private val repo: DuitFlowRepository) : ViewModel() {
         }
     }
 }
+
