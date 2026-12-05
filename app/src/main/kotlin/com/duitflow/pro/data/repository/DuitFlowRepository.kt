@@ -876,11 +876,10 @@ class DuitFlowRepository(
     )
 
     fun handleDeeplink(intent: android.content.Intent) {
-        runCatching { .handleDeeplinks(intent) }
+        runCatching { supabase.handleDeeplinks(intent) }
     }
 
     suspend fun signInWithGoogle(): Result<Unit> = runCatching {
-        val c = supabase ?: error("Supabase client tidak aktif")
-        c.auth.signInWith(provider = Google, redirectUrl = "com.duitflow.pro://login-callback")
+        supabase.auth.signInWith(provider = Google, redirectUrl = "com.duitflow.pro://login-callback")
     }
 }
