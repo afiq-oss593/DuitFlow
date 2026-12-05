@@ -252,7 +252,7 @@ fun TransactionEditorSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .imePadding().verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -493,6 +493,7 @@ fun TransactionEditorSheet(
             }
         }
     
+
 
 
 
