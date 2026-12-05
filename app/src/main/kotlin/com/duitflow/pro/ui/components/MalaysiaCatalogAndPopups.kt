@@ -45,7 +45,7 @@ object MalaysiaProviders {
         MyBankProvider("mae", "MAE", AccountType.CASH, "MAE", "#FFC800", "logo_mae"),
         MyBankProvider("tng", "Touch 'n Go eWallet", AccountType.CASH, "TnG", "#005EB8", "logo_tng"),
         MyBankProvider("shopeepay", "ShopeePay", AccountType.CASH, "SPay", "#EE4D2D", "logo_spay"),
-        MyBankProvider("samsung_wallet", "Samsung Wallet", AccountType.CASH, "SW", "#1428A0", "logo_wallet"),
+        MyBankProvider("samsung_wallet", "Samsung Pay", AccountType.CASH, "SW", "#1428A0", "logo_wallet"),
         MyBankProvider("maybank", "Maybank2u", AccountType.BANK, "MBB", "#FFC800", "logo_mae"),
         MyBankProvider("cimb", "CIMB Bank / OCTO", AccountType.BANK, "CIMB", "#DC2626", "logo_cimb"),
         MyBankProvider("public_bank", "Public Bank", AccountType.BANK, "PBB", "#B91C1C"),
@@ -272,3 +272,4 @@ fun PopupAccountAndCategoryRow(
         )
     }
 }
+

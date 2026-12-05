@@ -339,15 +339,7 @@ private fun AccountsSubTab(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(accent.copy(alpha = 0.18f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(icon, contentDescription = null, tint = accent)
-                            }
+                            MalaysiaAccountLogo(name = account.name, sizeDp = 40)
                             Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(acc.name, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
@@ -530,29 +522,7 @@ private fun ItemsSubTab(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(AmberWarning.copy(alpha = 0.16f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "D${item.billingDay}",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = AmberWarning
-                            )
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(item.name, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-                            Text("Billed on day ${item.billingDay}", style = MaterialTheme.typography.labelSmall, color = TextMuted)
-                        }
-                        Text(formatMoney(item.amount, currency), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-                        IconButton(onClick = { onDeleteCommitment(item) }) {
-                            Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete commitment", tint = TextMuted)
-                        }
+                        MalaysiaAccountLogo(name = account.name, sizeDp = 40)
                     }
                 }
             }
@@ -933,4 +903,5 @@ private fun AddPurchasedItemDialog(
         }
     )
 }
+
 

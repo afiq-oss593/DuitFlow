@@ -260,7 +260,7 @@ private fun DuitFlowRoot(vm: MainViewModel) {
                             onImportJson = vm::importBackupJson,
                             onNotify = vm::postMessage,
                             enabledAutoTrackCount = autoTrackRules.count { it.isEnabled },
-                            onOpenAutoTrackRules = { showAutoTrackRules = true }, onOpenCategories = { showCategoriesScreen = true }
+                            onOpenAutoTrackRules = { showAutoTrackRules = true }, onOpenCategories = { showCategoriesScreen = true }, onOpenCategories = { showCategoriesScreen = true }
                         )
                     }
                 }
@@ -268,6 +268,8 @@ private fun DuitFlowRoot(vm: MainViewModel) {
         }
     }
 }
+
+
 
 
 
