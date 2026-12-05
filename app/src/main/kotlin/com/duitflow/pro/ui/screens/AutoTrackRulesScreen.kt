@@ -223,7 +223,7 @@ InstalledAppRuleCard(
 app = app,
 isEnabled = isEnabled,
 selectedAccount = selectedAccount,
-allAccounts = accounts,
+allAccounts = accounts.toTypedArray(),
 onToggle = { checked ->
 onSaveRule(
 AutoTrackRule(
@@ -271,7 +271,7 @@ private fun InstalledAppRuleCard(
 app: InstalledAppItem,
 isEnabled: Boolean,
 selectedAccount: Account?,
-allAccounts: List,
+allAccounts: Array<Account>,
 onToggle: (Boolean) -> Unit,
 onSelectAccount: (Account) -> Unit
 ) {
@@ -331,7 +331,7 @@ onClick = { onSelectAccount(acc); showAccountMenu = false }
 private fun isNotificationListenerEnabled(context: Context): Boolean {
 return NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
 }
-private suspend fun loadInstalledApps(context: Context): List = withContext(Dispatchers.IO) {
+private suspend fun loadInstalledApps(context: Context): Array<InstalledAppItem> = withContext(Dispatchers.IO) {
 val pm = context.packageManager
 val launcherIntent = Intent(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) }
 val resolveInfos = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -341,7 +341,7 @@ pm.queryIntentActivities(launcherIntent, PackageManager.ResolveInfoFlags.of(0L))
 pm.queryIntentActivities(launcherIntent, 0)
 }
 val seen = HashSet()
-val results = mutableListOf()
+val results = mutableListOf<InstalledAppItem>()
 for (info in resolveInfos) {
 val pkg = info.activityInfo?.packageName ?: continue
 if (pkg == context.packageName || !seen.add(pkg)) continue
@@ -352,5 +352,6 @@ val lowerPkg = pkg.lowercase(Locale.US)
 val isPreset = priorityFinanceKeywords.any { kw -> lowerLabel.contains(kw) || lowerPkg.contains(kw) }
 results.add(InstalledAppItem(packageName = pkg, appName = label, icon = bitmap, isFinancePreset = isPreset))
 }
-results
+    results.toTypedArray()
 }
+
