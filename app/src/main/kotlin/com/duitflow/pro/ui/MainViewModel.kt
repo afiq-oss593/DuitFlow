@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -86,9 +87,35 @@ class MainViewModel(private val repo: DuitFlowRepository) : ViewModel() {
     init {
         viewModelScope.launch {
             repo.ensureDefaultsSeeded()
+            val curAccs = repo.accounts.first()
+            listOf(
+                Triple("Cash", AccountType.CASH, "#10B981"),
+                Triple("MAE", AccountType.CASH, "#F59E0B"),
+                Triple("Touch 'n Go eWallet", AccountType.CASH, "#2563EB"),
+                Triple("ShopeePay", AccountType.CASH, "#EA580C"),
+                Triple("Samsung Pay", AccountType.CASH, "#1D4ED8")
+            ).forEach { (wName, wType, wHex) ->
+                if (curAccs.none { it.name.equals(wName, ignoreCase = true) }) {
+                    repo.saveAccount(Account(id = "", name = wName, type = wType, balance = 0.0, colorHex = wHex))
+                }
+            }
+
+            val curCats = repo.categories.first()
+            listOf(
+                Triple("Keperluan", "clay_home", listOf("Makan & Minum", "Bil & Utiliti", "Minyak & Tol", "Barang Dapur", "Personal Care", "Sewa / Rumah", "Kesihatan")),
+                Triple("Kemahuan", "clay_bag", listOf("Shopping", "Leisure", "Kopi & Lepak", "Travel", "Gajet & Hobi")),
+                Triple("Pelaburan", "clay_invest", listOf("ASB / Tabung Haji", "Emas", "Saham / ETF", "Simpanan Kecemasan")),
+                Triple("Akhirat", "clay_mosque", listOf("Sedekah", "Zakat", "Infaq / Wakaf", "Ibu Bapa"))
+            ).forEach { (cName, cIcon, cSubs) ->
+                val existing = curCats.firstOrNull { it.type == TransactionType.EXPENSE && it.name.equals(cName, ignoreCase = true) }
+                if (existing == null) {
+                    repo.saveCategory(CategoryItem(id = "", name = cName, type = TransactionType.EXPENSE, icon = cIcon, subcategories = cSubs))
+                } else if (existing.subcategories.isEmpty()) {
+                    repo.saveCategory(existing.copy(subcategories = cSubs))
+                }
+            }
         }
     }
-
     fun clearMessage() {
         _message.value = null
     }
@@ -342,6 +369,9 @@ class MainViewModel(private val repo: DuitFlowRepository) : ViewModel() {
         }
     }
 }
+
+
+
 
 
 

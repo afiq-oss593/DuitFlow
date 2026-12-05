@@ -52,6 +52,7 @@ fun TransactionsScreen(
 
     var showCatMenu by remember { mutableStateOf(false) }
     var showAccMenu by remember { mutableStateOf(false) }
+    var txPendingDeleteLogs by remember { mutableStateOf<TransactionItem?>(null) }
 
     val hasActiveFilter = searchQuery.isNotBlank() ||
         typeFilter != "ALL" ||
@@ -69,7 +70,7 @@ fun TransactionsScreen(
         selectedAccountFilter
     ) {
         transactions.filter { tx ->
-            val matchMonth = allTimeMode || tx.date.startsWith(selectedMonth.toString())
+            val matchMonth = allTimeMode || typeFilter == "INSTALLMENT" || tx.date.startsWith(selectedMonth.toString())
             val isInstallment = tx.title.contains("(") && tx.title.endsWith(")") && tx.title.substringAfterLast("(").contains("/")
             val matchType = when (typeFilter) {
                 "EXPENSE" -> tx.type == TransactionType.EXPENSE
@@ -97,6 +98,23 @@ fun TransactionsScreen(
         filteredTransactions.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amount }
     }
 
+    txPendingDeleteLogs?.let { targetTx ->
+        AlertDialog(
+            onDismissRequest = { txPendingDeleteLogs = null },
+            containerColor = SurfaceDark,
+            title = { Text("Padam Transaksi?", color = TextPrimary, fontWeight = FontWeight.Bold) },
+            text = { Text("Rekod \"${targetTx.title}\" akan dipadamkan secara kekal.", color = TextSecondary) },
+            confirmButton = {
+                Button(
+                    onClick = { onDeleteTransaction(targetTx); txPendingDeleteLogs = null },
+                    colors = ButtonDefaults.buttonColors(containerColor = RoseExpense)
+                ) { Text("Padam", color = Color.White, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { txPendingDeleteLogs = null }) { Text("Batal", color = TextMuted) }
+            }
+        )
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -313,6 +331,41 @@ onClick = { selectedAccountFilter = accName; showAccMenu = false }
 }
 }
 }
+if (typeFilter == "INSTALLMENT") {
+    val activePlans = filteredTransactions.groupBy {
+        if (it.title.contains(" (")) it.title.substringBeforeLast(" (").lowercase() else it.title.lowercase()
+    }.mapNotNull { (_, items) ->
+        val latest = items.maxByOrNull { tx ->
+            tx.title.substringAfterLast("(").substringBefore("/").toIntOrNull() ?: 1
+        } ?: return@mapNotNull null
+        val parts = latest.title.substringAfterLast("(").removeSuffix(")").split("/")
+        val cur = parts.getOrNull(0)?.toIntOrNull() ?: 1
+        val max = parts.getOrNull(1)?.toIntOrNull() ?: 1
+        if (cur < max) Triple(latest, cur, max) else null
+    }
+    val monthlyCommitment = activePlans.sumOf { it.first.amount }
+    val remainingBalance = activePlans.sumOf { (tx, cur, max) -> tx.amount * (max - cur) }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xFF0E2923))
+            .border(1.dp, EmeraldPrimary.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column {
+            Text("ANSURAN AKTIF (${activePlans.size})", color = EmeraldPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text("${formatMoney(monthlyCommitment, settings.currencySymbol)} / bln", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 14.sp)
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text("BAKI ANSURAN", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(formatMoney(remainingBalance, settings.currencySymbol), color = RoseExpense, fontWeight = FontWeight.Black, fontSize = 14.sp)
+        }
+    }
+}
 // Kad Ringkasan Masuk & Belanja (Mengikut Penapis Aktif)
 Row(
 modifier = Modifier
@@ -358,7 +411,7 @@ val hasInst = tx.title.contains(" (") && tx.title.endsWith(")") && tx.title.subs
 val cleanTitle = if (hasInst) tx.title.substringBeforeLast(" (") else tx.title
 val instTag = if (hasInst) tx.title.substringAfterLast("(").removeSuffix(")") else null
 AnimatedAccountAppear {
-DuitCard(onClick = { onEditTransaction(tx) }, containerColor = SurfaceDark) {
+DuitCard(onClick = { onEditTransaction(tx) }, onLongClick = { txPendingDeleteLogs = tx }, containerColor = SurfaceDark) {
 Row(
 modifier = Modifier.fillMaxWidth(),
 verticalAlignment = Alignment.CenterVertically,
@@ -417,7 +470,7 @@ fontWeight = FontWeight.Bold
 )
 }
 if (!done) {
-val nextTag = "${cur + 1}/$max"
+val nextTag = "${cur + 1}/$max"; val nextFullTitle = "$cleanTitle ($nextTag)"; val alreadyLoggedNext = transactions.any { it.title.equals(nextFullTitle, ignoreCase = true) }; var clickedOnce by remember(tx.id) { mutableStateOf(false) }; if (alreadyLoggedNext || clickedOnce) { Box(modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(SurfaceElevated).padding(horizontal = 7.dp, vertical = 2.dp)) { Text("✓ $nextTag Direkod", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold) } } else
 Box(
 modifier = Modifier
 .clip(RoundedCornerShape(6.dp))
@@ -435,24 +488,18 @@ date = nextDate
 }
 .padding(horizontal = 7.dp, vertical = 2.dp)
 ) {
-Text("+ Log $nextTag", color = EmeraldPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+Text("+ Bayar $nextTag", color = EmeraldPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
 }
 }
 }
 }
 }
-Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
 Text(
 text = if (tx.type == TransactionType.INCOME) "+${formatMoney(tx.amount, settings.currencySymbol)}" else formatMoney(tx.amount, settings.currencySymbol),
 color = if (tx.type == TransactionType.INCOME) EmeraldPrimary else RoseExpense,
 fontWeight = FontWeight.Bold,
 fontSize = 14.sp
 )
-IconButton(
-onClick = { onDeleteTransaction(tx) },
-modifier = Modifier.size(28.dp)
-) {
-Icon(Icons.Rounded.DeleteOutline, contentDescription = "Padam Transaksi", tint = TextMuted, modifier = Modifier.size(17.dp))
 }
 }
 }
@@ -461,6 +508,10 @@ Icon(Icons.Rounded.DeleteOutline, contentDescription = "Padam Transaksi", tint =
 }
 }
 }
-}
-}
+
+
+
+
+
+
 

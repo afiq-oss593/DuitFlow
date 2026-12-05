@@ -1,12 +1,13 @@
-package com.duitflow.pro.ui.components
+﻿package com.duitflow.pro.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -73,35 +74,34 @@ fun parseColorHex(hex: String, fallback: Color = EmeraldPrimary): Color {
     }.getOrDefault(fallback)
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DuitCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
     containerColor: Color = SurfaceDark,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    if (onClick != null) {
-        Card(
-            onClick = onClick,
-            modifier = modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = containerColor),
-            border = BorderStroke(1.dp, BorderSubtle),
-            content = {
-                Column(modifier = Modifier.padding(16.dp), content = content)
-            }
+    val clickMod = if (onClick != null || onLongClick != null) {
+        Modifier.combinedClickable(
+            onClick = { onClick?.invoke() },
+            onLongClick = onLongClick
         )
-    } else {
-        Card(
-            modifier = modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = containerColor),
-            border = BorderStroke(1.dp, BorderSubtle),
-            content = {
-                Column(modifier = Modifier.padding(16.dp), content = content)
-            }
-        )
-    }
+    } else Modifier
+
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .then(clickMod),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = BorderStroke(1.dp, BorderSubtle),
+        content = {
+            Column(modifier = Modifier.padding(16.dp), content = content)
+        }
+    )
 }
 
 @Composable

@@ -116,7 +116,6 @@ object WalletGroupStorage {
         val obj = runCatching { JSONObject(sp.getString(KEY_ACC_META, "{}") ?: "{}") }.getOrDefault(JSONObject())
         return obj.optJSONObject(accountName.lowercase())?.optString("logoPath")?.takeIf { it.isNotBlank() }
     }
-
     fun copyUriToInternalLogo(context: Context, uri: Uri): String? {
         return runCatching {
             val dir = File(context.filesDir, "custom_logos").apply { mkdirs() }
@@ -597,5 +596,8 @@ Text("Pilih dari Galeri", fontWeight = FontWeight.Bold)
 }
 }
 }
+
+
+
 
 

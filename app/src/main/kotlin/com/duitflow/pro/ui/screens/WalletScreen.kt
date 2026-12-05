@@ -66,11 +66,30 @@ fun WalletScreen(
     var addingToGroup by remember { mutableStateOf<String?>(null) }
     var viewingAccountHistory by remember { mutableStateOf<Account?>(null) }
     var confirmDeleteAccount by remember { mutableStateOf<Account?>(null) }
+    var txPendingDeleteWallet by remember { mutableStateOf<TransactionItem?>(null) }
 
     var showGoalDialog by remember { mutableStateOf(false) }
     var topUpGoalTarget by remember { mutableStateOf<GoalItem?>(null) }
     var showCommitmentDialog by remember { mutableStateOf(false) }
     var showPurchasedDialog by remember { mutableStateOf(false) }
+
+txPendingDeleteWallet?.let { targetTx ->
+AlertDialog(
+onDismissRequest = { txPendingDeleteWallet = null },
+containerColor = SurfaceDark,
+title = { Text("Padam Transaksi?", color = TextPrimary, fontWeight = FontWeight.Bold) },
+text = { Text("Rekod '${targetTx.title}' akan dipadamkan secara kekal.", color = TextSecondary) },
+confirmButton = {
+Button(
+onClick = { onDeleteIncome(targetTx); txPendingDeleteWallet = null },
+colors = ButtonDefaults.buttonColors(containerColor = RoseExpense)
+) { Text("Padam", color = Color.White, fontWeight = FontWeight.Bold) }
+},
+dismissButton = {
+TextButton(onClick = { txPendingDeleteWallet = null }) { Text("Batal", color = TextMuted) }
+}
+)
+}
 
     if (showCreateGroupScreen) {
         CreateGroupFullScreen(
@@ -172,7 +191,7 @@ Text("Perbelanjaan yang dibayar guna ${selectedMethod.name} akan dipaparkan di s
 }
 } else {
 items(methodTxs, key = { it.id }) { tx ->
-DuitCard(containerColor = SurfaceDark) {
+DuitCard(onClick = { onUpdateIncome(tx) }, onLongClick = { txPendingDeleteWallet = tx }, containerColor = SurfaceDark) {
 Row(
 modifier = Modifier.fillMaxWidth(),
 verticalAlignment = Alignment.CenterVertically,
@@ -187,12 +206,7 @@ color = TextSecondary
 )
 Text(tx.date, style = MaterialTheme.typography.labelSmall, color = TextMuted)
 }
-Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
 Text(formatMoney(tx.amount, currency), style = MaterialTheme.typography.titleMedium, color = RoseExpense, fontWeight = FontWeight.Bold)
-IconButton(onClick = { onDeleteIncome(tx) }, modifier = Modifier.size(30.dp)) {
-Icon(Icons.Rounded.DeleteOutline, contentDescription = "Padam Log", tint = RoseExpense, modifier = Modifier.size(18.dp))
-}
-}
 }
 }
 }
@@ -584,3 +598,8 @@ low.contains("gx") -> Color(0xFF281947)
 else -> parseColorHex(fallbackHex).copy(alpha = 0.28f)
 }
 }
+
+
+
+
+

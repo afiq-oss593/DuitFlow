@@ -1,4 +1,8 @@
 ﻿package com.duitflow.pro.ui.components
+import com.duitflow.pro.ui.components.WalletGroupStorage
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.heightIn
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
@@ -95,7 +99,7 @@ object MalaysiaProviders {
 @Composable
 fun MalaysiaAccountLogo(name: String, sizeDp: Int = 38) {
     val context = LocalContext.current
-    val matched = MalaysiaProviders.all.find {
+    if (name.trim().equals("Cash", ignoreCase = true)) { Box(modifier = Modifier.size(sizeDp.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF10B981)), contentAlignment = Alignment.Center) { Text("💵", fontSize = (sizeDp * 0.55).sp) }; return }; val matched = MalaysiaProviders.all.find {
         name.contains(it.name, ignoreCase = true) ||
         (it.id == "tng" && name.contains("tng", ignoreCase = true)) ||
         (it.id == "shopeepay" && name.contains("spay", ignoreCase = true)) ||
@@ -652,6 +656,9 @@ fun AnimatedMoneyText(
         maxLines = 1
     )
 }
+
+
+
 
 
 

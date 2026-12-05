@@ -60,7 +60,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 enum class BottomTab(val label: String, val icon: ImageVector) {
-    HOME("Home", Icons.Rounded.Home), TRANSACTIONS("Transactions", Icons.Rounded.ReceiptLong),
+    HOME("Home", Icons.Rounded.Home), TRANSACTIONS("Logs", Icons.Rounded.ReceiptLong),
     WALLET("Wallet", Icons.Rounded.AccountBalanceWallet),
     ANALYTICS("Analytics", Icons.Rounded.BarChart),
         SETTINGS("Settings", Icons.Rounded.Settings)
@@ -238,7 +238,7 @@ private fun DuitFlowRoot(vm: MainViewModel) {
                     onDeletePurchasedItem = vm::deletePurchasedItem,
                     allTransactions = transactions,
                     incomeTransactions = transactions.filter { it.type == com.duitflow.pro.data.model.TransactionType.INCOME },
-                    onUpdateIncome = { vm.saveTransaction(it) },
+                    onUpdateIncome = { editingTx = it; showTxSheet = true },
                     onDeleteIncome = { vm.deleteTransaction(it) },
                     onLogInstallmentExpense = { iTitle, iAmt, wId, wName, iDate -> vm.saveTransaction(TransactionItem(id = "", title = iTitle, amount = iAmt, type = com.duitflow.pro.data.model.TransactionType.EXPENSE, category = "Keperluan", subcategory = "Installment", accountId = wId, accountName = wName, date = iDate, icon = "credit_card")) },
                     onQuickIncome = { incTitle, incAmt ->
@@ -314,6 +314,8 @@ private fun DuitFlowRoot(vm: MainViewModel) {
         }
     }
 }
+
+
 
 
 
