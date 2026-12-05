@@ -165,7 +165,7 @@ fun MalaysiaAccountSelectorDialog(
                     }
                 }
 OutlinedTextField(value = name, onValueChange = { name = it; chosenId = "" }, label = { Text("Nama Akaun (tulis jika tiada)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-OutlinedTextField(value = balance, onValueChange = { balance = it }, label = { Text("Baki Semasa") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+
 }
 },
 confirmButton = {
@@ -188,40 +188,62 @@ fun PopupAccountAndCategoryRow(
     selectedAccountId: String,
     categories: Iterable<CategoryItem>,
     selectedCategoryName: String,
+    selectedSubcategoryName: String = "",
     onSelectAccount: (Account) -> Unit,
-    onSelectCategory: (CategoryItem) -> Unit
+    onSelectCategory: (CategoryItem) -> Unit,
+    onSelectSubcategory: (String) -> Unit = {}
 ) {
     val accList = accounts.toList()
     val catList = categories.toList()
     var showAccPop by remember { mutableStateOf(false) }
     var showCatPop by remember { mutableStateOf(false) }
+    var showSubPop by remember { mutableStateOf(false) }
+
     val curAcc = accList.find { it.id == selectedAccountId } ?: accList.firstOrNull()
     val curCat = catList.find { it.name == selectedCategoryName } ?: catList.firstOrNull()
+    val subList = curCat?.subcategories ?: emptyList()
+    val curSub = if (selectedSubcategoryName in subList) selectedSubcategoryName else (subList.firstOrNull() ?: "-")
 
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        // BARIS 1: Dropdown Akaun (Bawah Tarikh)
         Row(
-            modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Color(0xFF1C2331)).border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp)).clickable { showAccPop = true }.padding(12.dp),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF1C2331)).border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp)).clickable { showAccPop = true }.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            if (curAcc != null) MalaysiaAccountLogo(curAcc.name, 26)
+            if (curAcc != null) MalaysiaAccountLogo(curAcc.name, 30)
             Column(modifier = Modifier.weight(1f)) {
-                Text("AKAUN", color = Color.Gray, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                Text(curAcc?.name ?: "Pilih", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+                Text("AKAUN / E-WALLET", color = Color.Gray, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text(curAcc?.name ?: "Pilih Akaun", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
             }
-            Text("▾", color = Color(0xFF10B981), fontWeight = FontWeight.Black)
+            Text("▾", color = Color(0xFF10B981), fontWeight = FontWeight.Black, fontSize = 16.sp)
         }
 
-        Row(
-            modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Color(0xFF1C2331)).border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp)).clickable { showCatPop = true }.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("KATEGORI", color = Color.Gray, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                Text(curCat?.name ?: "Pilih", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+        // BARIS 2: Kategori (Kiri) & Sub-kategori (Kanan)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Color(0xFF1C2331)).border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp)).clickable { showCatPop = true }.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("KATEGORI", color = Color.Gray, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(curCat?.name ?: "Pilih", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+                }
+                Text("▾", color = Color(0xFF10B981), fontWeight = FontWeight.Black)
             }
-            Text("▾", color = Color(0xFF10B981), fontWeight = FontWeight.Black)
+
+            Row(
+                modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Color(0xFF1C2331)).border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp)).clickable { if (subList.isNotEmpty()) showSubPop = true }.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("SUB-KATEGORI", color = Color.Gray, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(curSub, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+                }
+                Text("▾", color = Color(0xFF10B981), fontWeight = FontWeight.Black)
+            }
         }
     }
 
@@ -258,7 +280,11 @@ fun PopupAccountAndCategoryRow(
                 LazyColumn(modifier = Modifier.height(250.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(catList) { cat ->
                         Row(
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (cat.name == selectedCategoryName) Color(0xFF0E3326) else Color(0xFF1C2331)).clickable { onSelectCategory(cat); showCatPop = false }.padding(12.dp),
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (cat.name == selectedCategoryName) Color(0xFF0E3326) else Color(0xFF1C2331)).clickable {
+                                onSelectCategory(cat)
+                                cat.subcategories.firstOrNull()?.let { onSelectSubcategory(it) }
+                                showCatPop = false
+                            }.padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
@@ -271,5 +297,31 @@ fun PopupAccountAndCategoryRow(
             confirmButton = { TextButton(onClick = { showCatPop = false }) { Text("Tutup", color = Color.Gray) } }
         )
     }
+
+    if (showSubPop) {
+        AlertDialog(
+            onDismissRequest = { showSubPop = false },
+            containerColor = Color(0xFF141923),
+            title = { Text("Pilih Sub-Kategori", color = Color.White, fontWeight = FontWeight.Bold) },
+            text = {
+                LazyColumn(modifier = Modifier.height(240.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(subList) { sub ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (sub == curSub) Color(0xFF0E3326) else Color(0xFF1C2331)).clickable {
+                                onSelectSubcategory(sub)
+showSubPop = false
+}.padding(12.dp),
+verticalAlignment = Alignment.CenterVertically,
+horizontalArrangement = Arrangement.SpaceBetween
+) {
+Text(sub, color = Color.White, fontWeight = FontWeight.Bold)
+if (sub == curSub) Text("✓", color = Color(0xFF10B981), fontWeight = FontWeight.Black)
+}
+}
+}
+},
+confirmButton = { TextButton(onClick = { showSubPop = false }) { Text("Tutup", color = Color.Gray) } }
+)
+}
 }
 

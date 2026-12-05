@@ -138,7 +138,7 @@ private fun DuitFlowRoot(vm: MainViewModel) {
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             // Show the floating "+" button ONLY on the Home tab
-            if (currentTab == BottomTab.HOME && !showAutoTrackRules && !showCategoriesScreen) {
+            if (currentTab == BottomTab.HOME && !showAutoTrackRules) {
                 FloatingActionButton(
                     onClick = {
                         editingTx = null
@@ -153,7 +153,7 @@ private fun DuitFlowRoot(vm: MainViewModel) {
             }
         },
         bottomBar = {
-            if (!showAutoTrackRules && !showCategoriesScreen) {
+            if (!showAutoTrackRules) {
                 NavigationBar(
                     containerColor = SurfaceDark,
                     tonalElevation = 0.dp
@@ -162,7 +162,7 @@ private fun DuitFlowRoot(vm: MainViewModel) {
                         val selected = currentTab == tab
                         NavigationBarItem(
                             selected = selected,
-                            onClick = { currentTab = tab },
+                            onClick = { showCategoriesScreen = false; currentTab = tab },
                             icon = { Icon(tab.icon, contentDescription = tab.label) },
                             label = { Text(tab.label, maxLines = 1) },
                             colors = NavigationBarItemDefaults.colors(
@@ -218,7 +218,24 @@ private fun DuitFlowRoot(vm: MainViewModel) {
                     onAddCommitment = vm::addCommitment,
                     onDeleteCommitment = vm::deleteCommitment,
                     onAddPurchasedItem = vm::addPurchasedItem,
-                    onDeletePurchasedItem = vm::deletePurchasedItem
+                    onDeletePurchasedItem = vm::deletePurchasedItem,
+                    onQuickIncome = { incTitle, incAmt ->
+                        val targetAcc = accounts.firstOrNull()
+                        vm.saveTransaction(
+                            TransactionItem(
+                                id = "",
+                                title = incTitle,
+                                amount = incAmt,
+                                type = com.duitflow.pro.data.model.TransactionType.INCOME,
+                                category = "Income",
+                                subcategory = "",
+                                accountId = targetAcc?.id ?: "",
+                                accountName = targetAcc?.name ?: "Wallet",
+                                date = LocalDate.now().toString(),
+                                icon = "payments"
+                            )
+                        )
+                    }
                 )
 
                 BottomTab.ANALYTICS -> AnalyticsScreen(
@@ -268,6 +285,8 @@ private fun DuitFlowRoot(vm: MainViewModel) {
         }
     }
 }
+
+
 
 
 

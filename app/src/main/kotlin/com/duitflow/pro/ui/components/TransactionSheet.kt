@@ -418,45 +418,12 @@ fun TransactionEditorSheet(
 
             // Account chips
             if (accounts.isNotEmpty()) {
-                Text("Account", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    accounts.forEach { acc ->
-                        val isSelected = selectedAccountId == acc.id
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = { selectedAccountId = acc.id },
-                            label = { Text(acc.name) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = EmeraldPrimary.copy(alpha = 0.2f),
-                                selectedLabelColor = EmeraldPrimary
-                            )
-                        )
-                    }
-                }
-            }
-
-            // Category chips
-            Text("Category", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
-            PopupAccountAndCategoryRow(
-                accounts = accounts,
-                selectedAccountId = selectedAccountId ?: "",
-                categories = matchingCategories,
-                selectedCategoryName = selectedCategory,
-                onSelectAccount = { acc -> selectedAccountId = acc.id },
-                onSelectCategory = { cat ->
-                    selectedCategory = cat.name
-                    selectedIcon = cat.icon
-                }
-            )
-            }
+                
 
             // Subcategory chips
             val subs = currentCategoryObj?.subcategories.orEmpty()
             if (subs.isNotEmpty()) {
-                Text("Subcategory", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                
                 }
             }
 
@@ -526,6 +493,7 @@ fun TransactionEditorSheet(
             }
         }
     
+
 
 
 

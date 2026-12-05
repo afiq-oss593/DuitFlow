@@ -95,7 +95,8 @@ fun WalletScreen(
     onAddCommitment: (name: String, amount: Double, billingDay: Int) -> Unit,
     onDeleteCommitment: (CommitmentItem) -> Unit,
     onAddPurchasedItem: (name: String, amount: Double, date: String, note: String) -> Unit,
-    onDeletePurchasedItem: (PurchasedItem) -> Unit
+    onDeletePurchasedItem: (PurchasedItem) -> Unit,
+    onQuickIncome: (title: String, amount: Double) -> Unit = { _, _ -> }
 ) {
     var selectedSubTab by remember { mutableIntStateOf(0) }
     val subTabs = listOf("Accounts", "Goals", "Items")
@@ -106,6 +107,51 @@ fun WalletScreen(
     var topUpGoalTarget by remember { mutableStateOf<GoalItem?>(null) }
     var showCommitmentDialog by remember { mutableStateOf(false) }
     var showPurchasedDialog by remember { mutableStateOf(false) }
+
+    var showQuickIncomeDialog by remember { mutableStateOf(false) }
+
+    if (showQuickIncomeDialog) {
+        var incTitle by remember { mutableStateOf("Gaji / Duit Masuk") }
+        var incAmount by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showQuickIncomeDialog = false },
+            containerColor = SurfaceDark,
+            title = { Text("💰 Tambah Duit Masuk (Income)", color = TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = incTitle,
+                        onValueChange = { incTitle = it },
+                        label = { Text("Sumber / Catatan (cth: Gaji, Elaun)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = incAmount,
+                        onValueChange = { incAmount = it },
+                        label = { Text("Jumlah Duit Masuk ($currency)") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                val amt = incAmount.toDoubleOrNull()
+                Button(
+                    onClick = {
+                        if (amt != null && amt > 0) {
+                            onQuickIncome(incTitle.ifBlank { "Income" }, amt)
+                            showQuickIncomeDialog = false
+                        }
+                    },
+                    enabled = amt != null && amt > 0,
+                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = BackgroundDark)
+                ) { Text("Simpan Income", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = { TextButton(onClick = { showQuickIncomeDialog = false }) { Text("Batal", color = TextMuted) } }
+        )
+    }
 
     if (showAccountDialog) {
         MalaysiaAccountSelectorDialog(
@@ -208,6 +254,7 @@ fun WalletScreen(
             0 -> AccountsSubTab(
                 accounts = accounts,
                 currency = currency,
+                onQuickIncomeClick = { showQuickIncomeDialog = true },
                 onAddAccount = {
                     editingAccount = null
                     showAccountDialog = true
@@ -244,6 +291,7 @@ fun WalletScreen(
 private fun AccountsSubTab(
     accounts: List<Account>,
     currency: String,
+    onQuickIncomeClick: () -> Unit = {},
     onAddAccount: () -> Unit,
     onEditAccount: (Account) -> Unit,
     onDeleteAccount: (Account) -> Unit
@@ -259,46 +307,47 @@ private fun AccountsSubTab(
     ) {
         item {
             DuitCard(containerColor = SurfaceElevated) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text("Net Worth", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = formatMoney(netWorth, currency),
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = if (netWorth >= 0) EmeraldPrimary else RoseExpense
-                        )
-                    }
-                    Button(
-                        onClick = onAddAccount,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = BackgroundDark),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Account", fontWeight = FontWeight.SemiBold)
+                        Column {
+                            Text("BAKI DUIT KESELURUHAN", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = formatMoney(netWorth, currency),
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = if (netWorth >= 0) EmeraldPrimary else RoseExpense
+                            )
+                        }
                     }
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Text(
-                        "Assets: ${formatMoney(cashAndBank, currency)}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = EmeraldPrimary
-                    )
-                    Text(
-                        "Card Balance: ${formatMoney(cardDebt, currency)}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = RoseExpense
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Button(
+                            onClick = onQuickIncomeClick,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = BackgroundDark)
+                        ) {
+                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Income", fontWeight = FontWeight.Bold)
+                        }
+                        Button(
+                            onClick = onAddAccount,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = SurfaceDark, contentColor = TextPrimary)
+                        ) {
+                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Payment Method", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                 }
             }
         }
@@ -345,10 +394,7 @@ private fun AccountsSubTab(
                                 Text(acc.name, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                                 Text(acc.type.label, style = MaterialTheme.typography.labelSmall, color = TextMuted)
                             }
-                            Text(
-                                text = formatMoney(acc.balance, currency),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = if (acc.type == AccountType.CARD && acc.balance > 0) RoseExpense else TextPrimary
+                             RoseExpense else TextPrimary
                             )
                             IconButton(onClick = { onDeleteAccount(acc) }) {
                                 Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete account", tint = TextMuted)
@@ -471,7 +517,8 @@ private fun ItemsSubTab(
     onAddCommitment: () -> Unit,
     onDeleteCommitment: (CommitmentItem) -> Unit,
     onAddPurchasedItem: () -> Unit,
-    onDeletePurchasedItem: (PurchasedItem) -> Unit
+    onDeletePurchasedItem: (PurchasedItem) -> Unit,
+    onQuickIncome: (title: String, amount: Double) -> Unit = { _, _ -> }
 ) {
     val monthlyTotal = commitments.sumOf { it.amount }
     LazyColumn(
@@ -921,6 +968,7 @@ private fun AddPurchasedItemDialog(
         }
     )
 }
+
 
 
 
