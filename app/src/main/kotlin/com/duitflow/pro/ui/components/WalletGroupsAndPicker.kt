@@ -229,7 +229,7 @@ Text("Save", fontWeight = FontWeight.Bold)
 @Composable
 fun NewAccountFullScreen(
 initialGroup: String,
-allGroups: List,
+allGroups: Array<String>,
 currency: String,
 onCancel: () -> Unit,
 onSave: (name: String, type: AccountType, groupName: String, badgeType: String, colorHex: String, customLogoPath: String?) -> Unit
@@ -571,3 +571,4 @@ Text("Pilih dari Galeri", fontWeight = FontWeight.Bold)
 }
 }
 }
+

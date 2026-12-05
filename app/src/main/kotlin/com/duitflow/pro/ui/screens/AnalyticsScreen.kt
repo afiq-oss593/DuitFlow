@@ -451,7 +451,7 @@ Box(
 modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(RoseSoft),
 contentAlignment = Alignment.Center
 ) {
-Icon(IconRegistry.iconFor(catIcon), contentDescription = null, tint = RoseExpense, modifier = Modifier.size(18.dp))
+Icon(IconRegistry.resolve(catIcon), contentDescription = null, tint = RoseExpense, modifier = Modifier.size(18.dp))
 }
 Text(catName, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
 }
@@ -474,3 +474,4 @@ trackColor = SurfaceElevated
 }
 }
 }
+

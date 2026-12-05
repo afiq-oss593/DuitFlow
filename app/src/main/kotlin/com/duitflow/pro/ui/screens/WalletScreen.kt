@@ -87,7 +87,7 @@ fun WalletScreen(
     addingToGroup?.let { targetGrp ->
         NewAccountFullScreen(
             initialGroup = targetGrp,
-            allGroups = allGroups,
+            allGroups = allGroups.toTypedArray(),
             currency = currency,
             onCancel = { addingToGroup = null },
             onSave = { name, type, grpName, badgeType, colorHex, customLogoPath ->
@@ -573,3 +573,4 @@ low.contains("gx") -> Color(0xFF281947)
 else -> parseColorHex(fallbackHex).copy(alpha = 0.28f)
 }
 }
+
