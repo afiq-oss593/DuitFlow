@@ -277,7 +277,7 @@ private fun DuitFlowRoot(vm: MainViewModel) {
                             onImportJson = vm::importBackupJson,
                             onNotify = vm::postMessage,
                             enabledAutoTrackCount = autoTrackRules.count { it.isEnabled },
-                            onOpenAutoTrackRules = { showAutoTrackRules = true }, onOpenCategories = { showCategoriesScreen = true }
+                            onOpenAutoTrackRules = { showAutoTrackRules = true }, onOpenCategories = { showCategoriesScreen = true }, daysTrackingCount = transactions.map { it.date }.distinct().size, totalLoggedCount = transactions.size, thisMonthCount = transactions.count { it.date.startsWith(selectedMonth.toString()) }
                         )
                     }
                 }
@@ -285,6 +285,7 @@ private fun DuitFlowRoot(vm: MainViewModel) {
         }
     }
 }
+
 
 
 

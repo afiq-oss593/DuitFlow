@@ -55,7 +55,10 @@ fun SettingsScreen(
     onNotify: (String) -> Unit,
     enabledAutoTrackCount: Int,
     onOpenAutoTrackRules: () -> Unit,
-    onOpenCategories: () -> Unit = {}
+    onOpenCategories: () -> Unit = {},
+    daysTrackingCount: Int = 0,
+    totalLoggedCount: Int = 0,
+    thisMonthCount: Int = 0
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -68,6 +71,9 @@ fun SettingsScreen(
     var showCurrencyPopup by remember { mutableStateOf(false) }
     var showLangPopup by remember { mutableStateOf(false) }
     var selectedLang by remember { mutableStateOf("Bahasa Melayu") }
+    var profileName by remember { mutableStateOf("Add your name") }
+    var showEditNamePopup by remember { mutableStateOf(false) }
+    var showCloudAuthPopup by remember { mutableStateOf(false) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -97,6 +103,66 @@ fun SettingsScreen(
                  .onFailure { onNotify("Import failed: ${it.message}") }
             }
         }
+    }
+
+    if (showEditNamePopup) {
+        var tempName by remember { mutableStateOf(if (profileName == "Add your name") "" else profileName) }
+        AlertDialog(
+            onDismissRequest = { showEditNamePopup = false },
+            containerColor = SurfaceDark,
+            title = { Text("Edit Display Name", color = TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                OutlinedTextField(
+                    value = tempName,
+                    onValueChange = { tempName = it },
+                    placeholder = { Text("Enter your name...") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        profileName = tempName.trim().ifBlank { "Add your name" }
+                        showEditNamePopup = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+                ) { Text("Save", color = BackgroundDark, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = { TextButton(onClick = { showEditNamePopup = false }) { Text("Cancel", color = TextMuted) } }
+        )
+    }
+
+    if (showCloudAuthPopup) {
+        var emailTxt by remember { mutableStateOf("") }
+        var passTxt by remember { mutableStateOf("") }
+        var isRegister by remember { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = { showCloudAuthPopup = false },
+            containerColor = SurfaceDark,
+            title = { Text(if (isRegister) "Create Cloud Account" else "Cloud Sync Sign In", color = TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = emailTxt, onValueChange = { emailTxt = it }, label = { Text("Email") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = passTxt, onValueChange = { passTxt = it }, label = { Text("Password") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    TextButton(onClick = { isRegister = !isRegister }) {
+                        Text(if (isRegister) "Already have an account? Sign In" else "New user? Sign Up", color = EmeraldPrimary, fontSize = 12.sp)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (emailTxt.isNotBlank() && passTxt.length >= 6) {
+                            if (isRegister) onSignUp(emailTxt.trim(), passTxt) else onSignIn(emailTxt.trim(), passTxt)
+                            showCloudAuthPopup = false
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+                ) { Text(if (isRegister) "Sign Up" else "Sign In", color = BackgroundDark, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = { TextButton(onClick = { showCloudAuthPopup = false }) { Text("Cancel", color = TextMuted) } }
+        )
     }
 
     if (showLimitDialog) {
@@ -263,8 +329,132 @@ modifier = Modifier.fillMaxSize(),
 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 36.dp),
 verticalArrangement = Arrangement.spacedBy(12.dp)
 ) {
-item {
-Text("Settings", style = MaterialTheme.typography.headlineMedium, color = TextPrimary, fontWeight = FontWeight.Black)
+        item {
+            Text("Settings", style = MaterialTheme.typography.headlineMedium, color = TextPrimary, fontWeight = FontWeight.Black)
+        }
+
+        // Kad Profil PRO (Seperti Gambar Rujukan)
+        item {
+            val isSynced = sessionStatus is SessionStatus.Authenticated
+            DuitCard(containerColor = SurfaceDark) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    // Baris Atas: Avatar + Nama + Lencana PRO
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(EmeraldSoft)
+                                .border(2.dp, EmeraldPrimary.copy(alpha = 0.5f), androidx.compose.foundation.shape.CircleShape)
+                                .clickable { showEditNamePopup = true },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (profileName == "Add your name") "👤" else profileName.take(1).uppercase(),
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Black,
+                                color = EmeraldPrimary
+                            )
+                        }
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.clickable { showEditNamePopup = true }
+                            ) {
+                                Text(profileName, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                Text("✎", color = TextMuted, fontSize = 14.sp)
+                            }
+                            Text("Tracking since Dec 2026", color = TextSecondary, fontSize = 12.sp)
+                            Spacer(Modifier.height(6.dp))
+                            Row(
+                                modifier = Modifier
+                                    .clip(androidx.compose.foundation.shape.CircleShape)
+                                    .background(SurfaceElevated)
+                                    .clickable { if (isSynced) onSyncNow() else showCloudAuthPopup = true }
+                                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text("☁️", fontSize = 11.sp)
+                                Text(
+                                    text = if (isSynced) "Cloud Sync • Active >" else "Cloud Sync • Off >",
+                                    color = if (isSynced) EmeraldPrimary else TextSecondary,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+
+                        // Lencana PRO
+                        Box(
+                            modifier = Modifier
+                                .clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(EmeraldSoft)
+                                .border(1.dp, EmeraldPrimary, androidx.compose.foundation.shape.CircleShape)
+                                .padding(horizontal = 12.dp, vertical = 4.dp)
+                        ) {
+                            Text("PRO", color = EmeraldPrimary, fontWeight = FontWeight.Black, fontSize = 11.sp)
+                        }
+                    }
+
+                    HorizontalDivider(color = BorderSubtle)
+
+                    // Baris Tengah: 3 Statistik (Days tracking, Logged, This month)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("📅", fontSize = 14.sp)
+                            Text("$daysTrackingCount", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                            Text("Days tracking", color = TextSecondary, fontSize = 11.sp)
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("🧾", fontSize = 14.sp)
+                            Text("$totalLoggedCount", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                            Text("Logged", color = TextSecondary, fontSize = 11.sp)
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("📈", fontSize = 14.sp)
+                            Text("$thisMonthCount", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                            Text("This month", color = TextSecondary, fontSize = 11.sp)
+                        }
+                    }
+
+HorizontalDivider(color = BorderSubtle)
+// Baris Bawah: Account Email & Sign Out / Sign In
+Row(
+modifier = Modifier.fillMaxWidth(),
+verticalAlignment = Alignment.CenterVertically,
+horizontalArrangement = Arrangement.SpaceBetween
+) {
+Row(
+verticalAlignment = Alignment.CenterVertically,
+horizontalArrangement = Arrangement.spacedBy(8.dp),
+modifier = Modifier.weight(1f).clickable { if (!isSynced) showCloudAuthPopup = true }
+) {
+Text("👤", fontSize = 14.sp)
+Text(
+text = userEmail ?: (if (isSynced) "Connected to Cloud" else "Tap to link email >"),
+color = TextPrimary,
+fontSize = 13.sp,
+maxLines = 1
+)
+}
+TextButton(onClick = { if (isSynced) onSignOut() else showCloudAuthPopup = true }) {
+Text(
+text = if (isSynced) "Sign out" else "Sign in",
+color = if (isSynced) RoseExpense else EmeraldPrimary,
+fontWeight = FontWeight.Bold,
+fontSize = 13.sp
+)
+}
+}
+}
+}
 }
 // Seksyen 1: Pengurusan & Automasi
 item {
@@ -477,3 +667,4 @@ private fun PasteJsonImportDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = TextMuted) } }
     )
 }
+
