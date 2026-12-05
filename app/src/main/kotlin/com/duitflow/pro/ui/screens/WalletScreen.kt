@@ -215,7 +215,6 @@ fun WalletScreen(
             }
         }
         return
-    }
 
     if (showGoalDialog) {
         var gName by remember { mutableStateOf("") }
@@ -606,6 +605,7 @@ low.contains("gx") -> Color(0xFF281947)
 else -> parseColorHex(fallbackHex).copy(alpha = 0.28f)
 }
 }
+
 
 
 
