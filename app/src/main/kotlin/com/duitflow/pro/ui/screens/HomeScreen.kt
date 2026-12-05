@@ -301,8 +301,8 @@ fontSize = 13.sp
 // Kad Setiap Transaksi dengan Ikon Lawa + Pil Payment Method Berlogo + Lencana Installment
 items(dayList, key = { it.id }) { tx ->
 val (emojiIcon, iconBg) = getNiceCategoryVisual(tx.category, tx.subcategory, tx.title, tx.type == TransactionType.INCOME)
-val installmentTag = Regex("\((\d+/\d+)\)").find(tx.title)?.groupValues?.get(1)
-val cleanTitle = tx.title.replace(Regex("\s*\(\d+/\d+\)"), "")
+                    val installmentTag = if (tx.title.contains("(") && tx.title.endsWith(")")) tx.title.substringAfterLast("(").removeSuffix(")") else null
+                    val cleanTitle = if (installmentTag != null) tx.title.substringBeforeLast(" (") else tx.title
 DuitCard(
 onClick = { onEditTransaction(tx) },
 containerColor = SurfaceDark
