@@ -63,7 +63,6 @@ import com.duitflow.pro.ui.components.AnimatedAccountAppear
 import com.duitflow.pro.ui.components.DuitCard
 import com.duitflow.pro.ui.components.MalaysiaAccountLogo
 import com.duitflow.pro.ui.components.MalaysiaAccountSelectorDialog
-import com.duitflow.pro.ui.components.MalaysiaAccountSelectorDialog
 import com.duitflow.pro.ui.components.EmptyStateCard
 import com.duitflow.pro.ui.components.formatMoney
 import com.duitflow.pro.ui.components.parseColorHex
@@ -109,9 +108,9 @@ fun WalletScreen(
     var showPurchasedDialog by remember { mutableStateOf(false) }
 
     if (showAccountDialog) {
-        AccountEditorDialog(
-            initial = editingAccount,
-            currency = currency,
+        MalaysiaAccountSelectorDialog(
+            initialName = editingAccount?.name ?: "",
+            initialBalance = editingAccount?.balance?.toString() ?: "",
             onDismiss = {
                 showAccountDialog = false
                 editingAccount = null
@@ -334,7 +333,8 @@ private fun AccountsSubTab(
                         AccountType.BANK -> Icons.Rounded.AccountBalance
                         AccountType.CARD -> Icons.Rounded.CreditCard
                     }
-                    DuitCard(onClick = { onEditAccount(acc) }) {
+                    AnimatedAccountAppear {
+                        DuitCard(onClick = { onEditAccount(acc) }) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
@@ -354,6 +354,7 @@ private fun AccountsSubTab(
                                 Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete account", tint = TextMuted)
                             }
                         }
+                    }
                     }
                 }
             }
@@ -522,7 +523,24 @@ private fun ItemsSubTab(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        MalaysiaAccountLogo(name = it.name, sizeDp = 40)
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(AmberWarning.copy(alpha = 0.16f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.CalendarMonth, contentDescription = null, tint = AmberWarning, modifier = Modifier.size(20.dp))
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(item.name, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                            Text("Billing day: ${item.billingDay}", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                        }
+                        Text(formatMoney(item.amount, currency), style = MaterialTheme.typography.titleMedium, color = RoseExpense)
+                        IconButton(onClick = { onDeleteCommitment(item) }) {
+                            Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete commitment", tint = TextMuted)
+                        }
                     }
                 }
             }
@@ -903,6 +921,7 @@ private fun AddPurchasedItemDialog(
         }
     )
 }
+
 
 
 
