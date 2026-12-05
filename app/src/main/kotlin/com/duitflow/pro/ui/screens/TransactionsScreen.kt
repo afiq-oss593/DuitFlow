@@ -1,4 +1,10 @@
 ﻿package com.duitflow.pro.ui.screens
+import com.duitflow.pro.ui.components.CategorySubcategoryIconBox
+import com.duitflow.pro.ui.components.SubcategoryIconResolver
+import com.duitflow.pro.ui.components.AnimatedCurrencyText
+import com.duitflow.pro.ui.components.StaggeredEntryCard
+import com.duitflow.pro.ui.components.bouncyTap
+import androidx.compose.foundation.lazy.itemsIndexed
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -488,7 +494,7 @@ date = nextDate
 }
 .padding(horizontal = 7.dp, vertical = 2.dp)
 ) {
-Text("+ Bayar $nextTag", color = EmeraldPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+Text(text = "Bayar $nextTag", color = EmeraldPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
 }
 }
 }
@@ -508,6 +514,8 @@ fontSize = 14.sp
 }
 }
 }
+
+
 
 
 

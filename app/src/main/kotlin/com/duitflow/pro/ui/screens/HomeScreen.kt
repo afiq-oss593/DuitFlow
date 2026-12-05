@@ -1,4 +1,10 @@
 ﻿package com.duitflow.pro.ui.screens
+import com.duitflow.pro.ui.components.CategorySubcategoryIconBox
+import com.duitflow.pro.ui.components.SubcategoryIconResolver
+import com.duitflow.pro.ui.components.AnimatedCurrencyText
+import com.duitflow.pro.ui.components.StaggeredEntryCard
+import com.duitflow.pro.ui.components.bouncyTap
+import androidx.compose.foundation.lazy.itemsIndexed
 import com.duitflow.pro.ui.components.WalletGroupStorage
 
 import androidx.compose.foundation.background
@@ -460,12 +466,11 @@ date = nextDate
 }
 .padding(horizontal = 7.dp, vertical = 3.dp)
 ) {
-Text(
-text = "+ Bayar $nextTag",
+Text(text = "Bayar $nextTag",
 color = EmeraldPrimary,
 fontSize = 10.sp,
 fontWeight = FontWeight.Bold
-)
+, maxLines = 1, softWrap = false)
 }
 }
 }
@@ -499,6 +504,9 @@ combined.contains("gunting") || combined.contains("rambut") -> "✂️" to Color
 else -> "🧾" to Color(0xFF1E2532)
 }
 }
+
+
+
 
 
 
