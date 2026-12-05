@@ -522,7 +522,7 @@ private fun ItemsSubTab(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        MalaysiaAccountLogo(name = acc.name, sizeDp = 40)
+                        MalaysiaAccountLogo(name = it.name, sizeDp = 40)
                     }
                 }
             }
