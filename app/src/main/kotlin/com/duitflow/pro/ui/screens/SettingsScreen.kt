@@ -1,4 +1,4 @@
-package com.duitflow.pro.ui.screens
+﻿package com.duitflow.pro.ui.screens
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -98,7 +98,8 @@ fun SettingsScreen(
     onImportJson: (String) -> Unit,
     onNotify: (String) -> Unit,
     enabledAutoTrackCount: Int,
-    onOpenAutoTrackRules: () -> Unit
+    onOpenAutoTrackRules: () -> Unit,
+    onOpenCategories: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -108,6 +109,10 @@ fun SettingsScreen(
     var showLimitDialog by remember { mutableStateOf(false) }
     var showAllocDialog by remember { mutableStateOf(false) }
     var showPasteBackupDialog by remember { mutableStateOf(false) }
+    var showWeekPopup by remember { mutableStateOf(false) }
+    var showCurrencyPopup by remember { mutableStateOf(false) }
+    var showLangPopup by remember { mutableStateOf(false) }
+    var selectedLang by remember { mutableStateOf("Bahasa Melayu") }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -143,6 +148,85 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+        if (showWeekPopup) {
+        AlertDialog(
+            onDismissRequest = { showWeekPopup = false },
+            containerColor = SurfaceDark,
+            title = { Text("Week Starts On", color = TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("SUNDAY" to "Sunday (Ahad)", "MONDAY" to "Monday (Isnin)").forEach { (code, label) ->
+                        val active = settings.weekStart.equals(code, ignoreCase = true)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (active) EmeraldSoft else SurfaceElevated).clickable {
+                                if (!active) onToggleWeekStart()
+                                showWeekPopup = false
+                            }.padding(14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(label, color = TextPrimary, fontWeight = FontWeight.Bold)
+                            if (active) Text("✓", color = EmeraldPrimary, fontWeight = FontWeight.Black)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showWeekPopup = false }) { Text("Close", color = TextMuted) } }
+        )
+    }
+
+    if (showLangPopup) {
+        AlertDialog(
+            onDismissRequest = { showLangPopup = false },
+            containerColor = SurfaceDark,
+            title = { Text("Language / Bahasa", color = TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Bahasa Melayu", "English").forEach { lang ->
+                        val active = selectedLang == lang
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (active) EmeraldSoft else SurfaceElevated).clickable {
+                                selectedLang = lang
+                                onNotify("Language: $lang")
+                                showLangPopup = false
+                            }.padding(14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(lang, color = TextPrimary, fontWeight = FontWeight.Bold)
+                            if (active) Text("✓", color = EmeraldPrimary, fontWeight = FontWeight.Black)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showLangPopup = false }) { Text("Close", color = TextMuted) } }
+        )
+    }
+
+    if (showCurrencyPopup) {
+        AlertDialog(
+            onDismissRequest = { showCurrencyPopup = false },
+            containerColor = SurfaceDark,
+            title = { Text("Select Currency Symbol", color = TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("RM" to "Ringgit Malaysia (RM)", "$" to "US Dollar ($)", "S$" to "Singapore Dollar (S$)", "¥" to "Japanese Yen (¥)", "€" to "Euro (€)", "฿" to "Thai Baht (฿)").forEach { (sym, label) ->
+                        val active = settings.currencySymbol == sym
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (active) EmeraldSoft else SurfaceElevated).clickable {
+                                onUpdateCurrency(sym)
+                                showCurrencyPopup = false
+                            }.padding(14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(label, color = TextPrimary, fontWeight = FontWeight.Bold)
+                            if (active) Text("✓", color = EmeraldPrimary, fontWeight = FontWeight.Black)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showCurrencyPopup = false }) { Text("Close", color = TextMuted) } }
+        )
     }
 
     if (showLimitDialog) {
@@ -184,8 +268,52 @@ fun SettingsScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+                item {
+            Text("Categories", style = MaterialTheme.typography.headlineMedium, color = TextPrimary)
+        }
         item {
-            Text("Settings", style = MaterialTheme.typography.headlineMedium, color = TextPrimary)
+            DuitCard(modifier = Modifier.fillMaxWidth().clickable { onOpenCategories() }) {
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column {
+                        Text("🗂️ Categories & Subcategories", color = TextPrimary, fontWeight = FontWeight.Bold)
+                        Text("Manage expense & income categories", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = TextMuted)
+                }
+            }
+        }
+        item {
+            DuitCard(modifier = Modifier.fillMaxWidth().clickable { showWeekPopup = true }) {
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column {
+                        Text("📆 Week Starts On", color = TextPrimary, fontWeight = FontWeight.Bold)
+                        Text(if (settings.weekStart.equals("MONDAY", true)) "Monday (Isnin)" else "Sunday (Ahad)", color = EmeraldPrimary, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = TextMuted)
+                }
+            }
+        }
+        item {
+            DuitCard(modifier = Modifier.fillMaxWidth().clickable { showLangPopup = true }) {
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column {
+                        Text("🌐 Language / Bahasa", color = TextPrimary, fontWeight = FontWeight.Bold)
+                        Text(selectedLang, color = EmeraldPrimary, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = TextMuted)
+                }
+            }
+        }
+        item {
+            DuitCard(modifier = Modifier.fillMaxWidth().clickable { showCurrencyPopup = true }) {
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column {
+                        Text("💱 Currency Symbol", color = TextPrimary, fontWeight = FontWeight.Bold)
+                        Text("Current: ${settings.currencySymbol}", color = EmeraldPrimary, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = TextMuted)
+                }
+            }
         }
 
         // Smart Auto-Track App Rules Card
@@ -222,9 +350,9 @@ fun SettingsScreen(
                         Text("Auto-Track App Rules", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                         Text(
                             text = if (listenerEnabled) {
-                                "Active · $enabledAutoTrackCount app(s) mapped"
+                                "Active Â· $enabledAutoTrackCount app(s) mapped"
                             } else {
-                                "Inactive · Tap to configure bank & e-wallet alerts"
+                                "Inactive Â· Tap to configure bank & e-wallet alerts"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = if (listenerEnabled) EmeraldPrimary else TextMuted
@@ -421,7 +549,7 @@ fun SettingsScreen(
                 Text("Currency Symbol", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("RM", "$", "S$", "€", "£").forEach { sym ->
+                    listOf("RM", "$", "S$", "â‚¬", "Â£").forEach { sym ->
                         FilterChip(
                             selected = settings.currencySymbol == sym,
                             onClick = { onUpdateCurrency(sym) },
@@ -580,3 +708,4 @@ private fun PasteJsonImportDialog(
         }
     )
 }
+

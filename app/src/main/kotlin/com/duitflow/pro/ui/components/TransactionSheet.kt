@@ -1,4 +1,4 @@
-package com.duitflow.pro.ui.components
+﻿package com.duitflow.pro.ui.components
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -440,51 +440,23 @@ fun TransactionEditorSheet(
 
             // Category chips
             Text("Category", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                matchingCategories.forEach { cat ->
-                    val isSelected = selectedCategory == cat.name
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = {
-                            selectedCategory = cat.name
-                            selectedSubcategory = cat.subcategories.firstOrNull() ?: ""
-                            selectedIcon = cat.icon
-                        },
-                        leadingIcon = {
-                            Icon(IconRegistry.resolve(cat.icon), contentDescription = null, modifier = Modifier.size(16.dp))
-                        },
-                        label = { Text(cat.name) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = EmeraldPrimary.copy(alpha = 0.2f),
-                            selectedLabelColor = EmeraldPrimary,
-                            selectedLeadingIconColor = EmeraldPrimary
-                        )
-                    )
+            PopupAccountAndCategoryRow(
+                accounts = accounts,
+                selectedAccountId = selectedAccountId ?: "",
+                categories = matchingCategories,
+                selectedCategoryName = selectedCategory,
+                onSelectAccount = { acc -> selectedAccountId = acc.id },
+                onSelectCategory = { cat ->
+                    selectedCategory = cat.name
+                    selectedIcon = cat.icon
                 }
+            )
             }
 
             // Subcategory chips
             val subs = currentCategoryObj?.subcategories.orEmpty()
             if (subs.isNotEmpty()) {
                 Text("Subcategory", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    subs.forEach { sub ->
-                        FilterChip(
-                            selected = selectedSubcategory == sub,
-                            onClick = { selectedSubcategory = sub },
-                            label = { Text(sub) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = SurfaceElevated,
-                                selectedLabelColor = TextPrimary
-                            )
-                        )
-                    }
                 }
             }
 
@@ -555,3 +527,4 @@ fun TransactionEditorSheet(
         }
     }
 }
+
