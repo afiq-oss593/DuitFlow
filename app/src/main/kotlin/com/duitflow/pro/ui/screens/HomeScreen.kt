@@ -410,9 +410,4 @@ combined.contains("akhirat") || combined.contains("sedekah") || combined.contain
 combined.contains("gunting") || combined.contains("rambut") -> "✂️" to Color(0xFF2D241E)
 else -> "🧾" to Color(0xFF1E2532)
 }
-}
-
-
-
-
 
