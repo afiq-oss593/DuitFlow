@@ -80,7 +80,7 @@ fun AutoTrackRulesScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    var installedApps by remember { mutableStateOf<List<InstalledAppItem>>(emptyList()) }
+    var installedApps by remember { mutableStateOf(emptyArray<InstalledAppItem>()) }
     var loadingApps by remember { mutableStateOf(true) }
     var searchQuery by remember { mutableStateOf("") }
     var showMoreApps by remember { mutableStateOf(false) }
@@ -340,7 +340,7 @@ pm.queryIntentActivities(launcherIntent, PackageManager.ResolveInfoFlags.of(0L))
 @Suppress("DEPRECATION")
 pm.queryIntentActivities(launcherIntent, 0)
 }
-val seen = HashSet()
+val seen = HashSet<String>()
 val results = mutableListOf<InstalledAppItem>()
 for (info in resolveInfos) {
 val pkg = info.activityInfo?.packageName ?: continue
@@ -354,4 +354,5 @@ results.add(InstalledAppItem(packageName = pkg, appName = label, icon = bitmap, 
 }
     results.toTypedArray()
 }
+
 
