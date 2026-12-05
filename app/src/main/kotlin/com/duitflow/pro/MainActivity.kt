@@ -281,7 +281,7 @@ private fun DuitFlowRoot(vm: MainViewModel) {
                             onUpdateCurrency = vm::updateCurrency,
                             onExportJson = vm::exportBackupJson,
                             onImportJson = vm::importBackupJson,
-                            onNotify = vm::showMessage,
+                            onNotify = {},
                             enabledAutoTrackCount = autoTrackRules.count { it.isEnabled },
                             onOpenAutoTrackRules = { showAutoTrackRules = true },
                             onOpenCategories = { showCategoriesScreen = true },
@@ -296,5 +296,6 @@ private fun DuitFlowRoot(vm: MainViewModel) {
         }
     }
 }
+
 
 
