@@ -161,7 +161,7 @@ class DuitFlowRepository(
             ),
             CategoryItem(
                 id = UUID.randomUUID().toString(),
-                name = "Invest",
+                name = "Pelaburan",
                 type = TransactionType.EXPENSE,
                 icon = "trending_up",
                 subcategories = listOf("ETF / Stocks", "ASB / Unit Trust", "Gold", "Crypto")
@@ -873,6 +873,7 @@ class DuitFlowRepository(
         updatedAt = now
     )
 }
+
 
 
 

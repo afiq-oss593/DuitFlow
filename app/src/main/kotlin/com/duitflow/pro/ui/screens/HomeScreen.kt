@@ -47,7 +47,8 @@ fun HomeScreen(
     onUpdateDailyLimit: (Double) -> Unit = {},
     onAddFirstTransaction: () -> Unit = {},
     onEditTransaction: (TransactionItem) -> Unit,
-    onDeleteTransaction: (TransactionItem) -> Unit
+    onDeleteTransaction: (TransactionItem) -> Unit,
+    onLogNextInstallment: (TransactionItem) -> Unit = {}
 ) {
     var showCalendarHeatmap by remember { mutableStateOf(false) }
     var searchText by remember { mutableStateOf("") }
@@ -412,4 +413,5 @@ else -> "🧾" to Color(0xFF1E2532)
 }
 
 }
+
 

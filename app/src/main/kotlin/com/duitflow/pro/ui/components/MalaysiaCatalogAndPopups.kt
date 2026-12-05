@@ -68,7 +68,6 @@ object MalaysiaProviders {
         MyBankProvider("hsbc", "HSBC Malaysia", AccountType.BANK, "HSBC", "#B91C1C"),
         MyBankProvider("scb", "Standard Chartered", AccountType.BANK, "SCB", "#059669"),
         MyBankProvider("gxbank", "GXBank", AccountType.BANK, "GX", "#7C3AED"),
-        MyBankProvider("boost_bank", "Boost Bank", AccountType.BANK, "BB", "#EF4444"),
         MyBankProvider("aeon_bank", "AEON Bank", AccountType.BANK, "AEON", "#C026D3"),
         MyBankProvider("ryt_bank", "Ryt Bank", AccountType.BANK, "RYT", "#0EA5E9"),
         MyBankProvider("setel", "Setel", AccountType.CASH, "SETEL", "#0284C7", "logo_setel"),

@@ -228,107 +228,82 @@ Text("Save", fontWeight = FontWeight.Bold)
 // SKRIN 3: New Account (Seperti Gambar 3)
 @Composable
 fun NewAccountFullScreen(
-initialGroup: String,
-allGroups: Array<String>,
-currency: String,
-onCancel: () -> Unit,
-onSave: (name: String, type: AccountType, groupName: String, badgeType: String, colorHex: String, customLogoPath: String?) -> Unit
+    initialGroup: String,
+    allGroups: Array<String>,
+    currency: String,
+    onCancel: () -> Unit,
+    onSave: (name: String, type: AccountType, groupName: String, badgeType: String, colorHex: String, customLogoPath: String?) -> Unit
 ) {
-var showLogoPicker by remember { mutableStateOf(false) }
-var selectedType by remember { mutableStateOf("Debit") }
-var accountName by remember { mutableStateOf("") }
-var selectedProviderName by remember { mutableStateOf("") }
-var selectedColorHex by remember { mutableStateOf("#10B981") }
-var customLogoPath by remember { mutableStateOf<String?>(null) }
-var selectedGroup by remember { mutableStateOf(if (initialGroup in allGroups) initialGroup else (allGroups.firstOrNull() ?: "E-Wallets")) }
-var showGroupDropdown by remember { mutableStateOf(false) }
-if (showLogoPicker) {
-ChooseLogoFullScreen(
-onBack = { showLogoPicker = false },
-onSelectLibrary = { provider ->
-selectedProviderName = provider.name
-selectedColorHex = provider.colorHex
-customLogoPath = null
-if (accountName.isBlank()) accountName = provider.name
-showLogoPicker = false
-},
-onSelectCustomPath = { path ->
-customLogoPath = path
-showLogoPicker = false
-}
-)
-return
-}
-BackHandler { onCancel() }
-Column(
-modifier = Modifier
-.fillMaxSize()
-.background(BackgroundDark)
-.padding(horizontal = 16.dp, vertical = 12.dp),
-verticalArrangement = Arrangement.SpaceBetween
-) {
-Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-IconButton(
-onClick = onCancel,
-modifier = Modifier.size(38.dp).clip(CircleShape).background(SurfaceDark)
-) {
-Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = TextPrimary)
-}
-Text(
-text = "New Account",
-color = TextPrimary,
-fontWeight = FontWeight.Bold,
-fontSize = 18.sp,
-textAlign = TextAlign.Center,
-modifier = Modifier.weight(1f).padding(end = 38.dp)
-)
-}
-// TYPE: Debit | Credit | Loan
-Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-Text("TYPE", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-listOf("Debit" to "🏦", "Credit" to "💳", "Loan" to "🛍️").forEach { (lbl, emo) ->
-val active = selectedType == lbl
-Row(
-modifier = Modifier
-.clip(RoundedCornerShape(12.dp))
-.background(if (active) EmeraldSoft else SurfaceDark)
-.border(1.dp, if (active) EmeraldPrimary else BorderSubtle, RoundedCornerShape(12.dp))
-.clickable { selectedType = lbl }
-.padding(horizontal = 14.dp, vertical = 10.dp),
-verticalAlignment = Alignment.CenterVertically,
-horizontalArrangement = Arrangement.spacedBy(6.dp)
-) {
-Text(emo, fontSize = 14.sp)
-Text(lbl, color = if (active) EmeraldPrimary else TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-}
-}
-}
-}
-// ACCOUNT NAME
-Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-Text("ACCOUNT NAME", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-OutlinedTextField(
-value = accountName,
-onValueChange = { accountName = it },
-placeholder = { Text("Daily Wallet / Maybank / SPayLater", color = TextMuted) },
-singleLine = true,
-shape = RoundedCornerShape(14.dp),
-modifier = Modifier.fillMaxWidth()
-)
-}
-// LOGO (Add a logo >)
-Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-Text("LOGO", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-Row(
-modifier = Modifier
-.fillMaxWidth()
-.clip(RoundedCornerShape(14.dp))
-.background(SurfaceDark)
-.border(1.dp, BorderSubtle, RoundedCornerShape(14.dp))
-.clickable { showLogoPicker = true }
-.padding(14.dp),
+    var showLogoPicker by remember { mutableStateOf(false) }
+    var showQuickDropdown by remember { mutableStateOf(false) }
+    var selectedType by remember { mutableStateOf("Debit") }
+    var accountName by remember { mutableStateOf("") }
+    var selectedProviderName by remember { mutableStateOf("") }
+    var selectedColorHex by remember { mutableStateOf("#10B981") }
+    var customLogoPath by remember { mutableStateOf<String?>(null) }
+    var selectedGroup by remember { mutableStateOf(if (initialGroup in allGroups) initialGroup else (allGroups.firstOrNull() ?: "E-Wallets")) }
+    var showGroupDropdown by remember { mutableStateOf(false) }
+
+    if (showLogoPicker) {
+        ChooseLogoFullScreen(
+            onBack = { showLogoPicker = false },
+            onSelectLibrary = { provider ->
+                selectedProviderName = provider.name
+                selectedColorHex = provider.colorHex
+                customLogoPath = null
+                accountName = provider.name
+                if (provider.name.equals("Cash", ignoreCase = true)) selectedGroup = "Cash"
+                else if (provider.type == AccountType.BANK) selectedGroup = "Bank Accounts"
+                else if (provider.type == AccountType.CARD) { selectedGroup = "Credit Cards"; selectedType = "Credit" }
+                showLogoPicker = false
+            },
+            onSelectCustomPath = { path ->
+                customLogoPath = path
+                showLogoPicker = false
+            }
+        )
+        return
+    }
+
+    BackHandler { onCancel() }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(BackgroundDark)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = onCancel,
+                    modifier = Modifier.size(38.dp).clip(CircleShape).background(SurfaceDark)
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = TextPrimary)
+                }
+                Text(
+                    text = "New Account",
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f).padding(end = 38.dp)
+                )
+            }
+
+            // 1. PILIH TERUS DARI DROPDOWN / LIBRARY LOGO (Auto-isi nama & logo)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("PILIH BANK / E-WALLET / KAD (DROPDOWN)", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Box {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(SurfaceDark)
+                            .border(1.dp, EmeraldPrimary.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+                            .clickable { showQuickDropdown = true }
+                            .padding(14.dp),
 verticalAlignment = Alignment.CenterVertically,
 horizontalArrangement = Arrangement.SpaceBetween
 ) {
@@ -345,17 +320,85 @@ Box(modifier = Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).background(Su
 Text("🏦", fontSize = 16.sp)
 }
 }
+Column {
 Text(
-text = if (customLogoPath != null) "Custom Logo Selected" else if (selectedProviderName.isNotBlank()) selectedProviderName else "Add a logo",
+text = if (selectedProviderName.isNotBlank()) selectedProviderName else "Ketik untuk pilih dari senarai",
 color = TextPrimary,
-fontWeight = FontWeight.SemiBold,
+fontWeight = FontWeight.Bold,
 fontSize = 14.sp
 )
+Text("Cash, MAE, TnG, ShopeePay, Samsung Pay...", color = TextMuted, fontSize = 11.sp)
 }
-Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = TextSecondary)
+}
+Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = EmeraldPrimary)
+}
+DropdownMenu(expanded = showQuickDropdown, onDismissRequest = { showQuickDropdown = false }) {
+MalaysiaProviders.all.forEach { item ->
+DropdownMenuItem(
+text = {
+Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+MalaysiaAccountLogo(item.name, 26)
+Text(item.name, fontWeight = FontWeight.SemiBold)
+}
+},
+onClick = {
+selectedProviderName = item.name
+selectedColorHex = item.colorHex
+customLogoPath = null
+accountName = item.name
+if (item.name.equals("Cash", ignoreCase = true)) selectedGroup = "Cash"
+else if (item.type == AccountType.BANK) selectedGroup = "Bank Accounts"
+else if (item.type == AccountType.CARD) { selectedGroup = "Credit Cards"; selectedType = "Credit" }
+else selectedGroup = "E-Wallets"
+showQuickDropdown = false
+}
+)
 }
 }
-// Account group dropdown
+}
+// Butang buka Grid Library Penuh & Custom Logo Galeri
+TextButton(
+onClick = { showLogoPicker = true },
+contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+) {
+Text("🖼️ Lihat semua ikon dalam Library / Upload Logo Custom >", color = Color(0xFF38BDF8), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+}
+}
+// 2. NAMA AKAUN (Automatik terisi, ubah/tulis hanya jika tiada dalam senarai)
+Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+Text("NAMA AKAUN (TULIS JIKA TIADA DALAM SENARAI)", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+OutlinedTextField(
+value = accountName,
+onValueChange = { accountName = it },
+placeholder = { Text("Tulis nama akaun jika custom...", color = TextMuted) },
+singleLine = true,
+shape = RoundedCornerShape(14.dp),
+modifier = Modifier.fillMaxWidth()
+)
+}
+// 3. TYPE: Debit | Credit | Loan
+Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+Text("TYPE", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+listOf("Debit" to "🏦", "Credit" to "💳", "Loan" to "🛍️").forEach { (lbl, emo) ->
+val active = selectedType == lbl
+Row(
+modifier = Modifier
+.clip(RoundedCornerShape(12.dp))
+.background(if (active) EmeraldSoft else SurfaceDark)
+.border(1.dp, if (active) EmeraldPrimary else BorderSubtle, RoundedCornerShape(12.dp))
+.clickable { selectedType = lbl }
+.padding(horizontal = 14.dp, vertical = 9.dp),
+verticalAlignment = Alignment.CenterVertically,
+horizontalArrangement = Arrangement.spacedBy(6.dp)
+) {
+Text(emo, fontSize = 14.sp)
+Text(lbl, color = if (active) EmeraldPrimary else TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+}
+}
+}
+}
+// 4. Account group dropdown
 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
 Text("Account group", color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
 Box {
@@ -381,22 +424,6 @@ onClick = { selectedGroup = grp; showGroupDropdown = false }
 )
 }
 }
-}
-}
-// CURRENCY
-Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-Text("CURRENCY", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-Row(
-modifier = Modifier
-.fillMaxWidth()
-.clip(RoundedCornerShape(14.dp))
-.background(SurfaceDark)
-.border(1.dp, BorderSubtle, RoundedCornerShape(14.dp))
-.padding(14.dp),
-verticalAlignment = Alignment.CenterVertically,
-horizontalArrangement = Arrangement.SpaceBetween
-) {
-Text("$currency • Malaysian Ringgit", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
 }
 }
 }
@@ -432,8 +459,7 @@ Text("Save", fontWeight = FontWeight.Bold)
 }
 }
 }
-}
-// SKRIN 4: Choose logo (Library 3-Kolum + Custom dari Galeri seperti Gambar 4)
+}// SKRIN 4: Choose logo (Library 3-Kolum + Custom dari Galeri seperti Gambar 4)
 @Composable
 fun ChooseLogoFullScreen(
 onBack: () -> Unit,
@@ -571,4 +597,5 @@ Text("Pilih dari Galeri", fontWeight = FontWeight.Bold)
 }
 }
 }
+
 

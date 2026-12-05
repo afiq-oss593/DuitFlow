@@ -1,4 +1,4 @@
-package com.duitflow.pro.service
+﻿package com.duitflow.pro.service
 
 import android.app.Notification
 import android.service.notification.NotificationListenerService
@@ -78,5 +78,44 @@ class DuitFlowNotificationListenerService : NotificationListenerService() {
     override fun onDestroy() {
         super.onDestroy()
         serviceScope.cancel()
+    }
+}
+
+
+private fun resolveSmartWalletName(pkg: String, fullText: String, fallbackName: String): String {
+    val p = pkg.lowercase()
+    val t = fullText.lowercase()
+    return when {
+        p.contains("spay") || p.contains("samsungpay") || t.contains("samsung pay") || t.contains("samsung wallet") -> "Samsung Pay"
+        p.contains("walletnfcrel") || t.contains("google wallet") || t.contains("google pay") -> "Google Wallet"
+        p.contains("tng") || t.contains("touch 'n go") || t.contains("tng ewallet") || t.contains("tng digital") -> "Touch 'n Go eWallet"
+        p.contains("shopee") || t.contains("shopeepay") || t.contains("spaylater") -> "ShopeePay"
+        p.contains("maybank") || t.contains("mae") -> "MAE"
+        t.contains("maybank2u") || t.contains("maybank") -> "Maybank2u"
+        p.contains("cimb") || t.contains("cimb octo") || t.contains("cimb") -> "CIMB Bank / OCTO"
+        p.contains("grab") || t.contains("grabpay") -> "GrabPay"
+        p.contains("myboost") || t.contains("boost ewallet") || t.contains("boost pay") -> "Boost eWallet"
+        p.contains("bigpay") || t.contains("bigpay") -> "BigPay"
+        p.contains("setel") || t.contains("setel") -> "Setel"
+        p.contains("gxbank") || t.contains("gxbank") -> "GXBank"
+        p.contains("aeon") || t.contains("aeon bank") || t.contains("aeon wallet") || t.contains("aeon credit") -> "AEON Bank"
+        p.contains("publicbank") || t.contains("public bank") || t.contains("mypb") -> "Public Bank"
+        p.contains("rhb") || t.contains("rhb") -> "RHB Bank"
+        p.contains("hongleong") || t.contains("hong leong") || t.contains("hlb") -> "Hong Leong Bank"
+        p.contains("ambank") || t.contains("ambank") || t.contains("amonline") -> "AmBank"
+        p.contains("bankislam") || t.contains("bank islam") || t.contains("bimb") -> "Bank Islam"
+        p.contains("bankrakyat") || t.contains("bank rakyat") || t.contains("irakyat") -> "Bank Rakyat"
+        p.contains("bsn") || t.contains("mybsn") || t.contains("bsn") -> "BSN"
+        p.contains("affin") || t.contains("affin") -> "Affin Bank"
+        p.contains("alliance") || t.contains("alliance") -> "Alliance Bank"
+        p.contains("muamalat") || t.contains("muamalat") -> "Bank Muamalat"
+        p.contains("agrobank") || t.contains("agrobank") -> "Agrobank"
+        p.contains("uob") || t.contains("uob") -> "UOB Malaysia"
+        p.contains("ocbc") || t.contains("ocbc") -> "OCBC Bank"
+        p.contains("hsbc") || t.contains("hsbc") -> "HSBC Malaysia"
+        p.contains("scb") || t.contains("standard chartered") -> "Standard Chartered"
+        p.contains("atome") || t.contains("atome") -> "Atome"
+        p.contains("transferwise") || t.contains("wise") -> "Wise"
+        else -> fallbackName
     }
 }

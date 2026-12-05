@@ -1,4 +1,4 @@
-package com.duitflow.pro.service
+﻿package com.duitflow.pro.service
 
 import com.duitflow.pro.data.model.TransactionType
 import java.util.Locale
@@ -146,13 +146,14 @@ object NotificationPaymentParser {
             lowerText.contains("food") || lowerText.contains("cafe") || lowerText.contains("coffee") ||
                 lowerText.contains("kopi") || lowerText.contains("restaurant") || lowerText.contains("starbucks") ||
                 lowerText.contains("mcd") || lowerText.contains("kfc") || lowerText.contains("zus") ->
-                Triple("Food & Dining", "Dining", "restaurant")
+                Triple("Keperluan", "Dining", "restaurant")
 
             lowerText.contains("bill") || lowerText.contains("tnb") || lowerText.contains("unifi") ||
                 lowerText.contains("maxis") || lowerText.contains("celcom") || lowerText.contains("digi") ->
                 Triple("Bills & Utilities", "Utilities", "receipt_long")
 
-            else -> Triple("Food & Dining", "Auto-Track", "receipt")
+            else -> Triple("Keperluan", "Auto-Track", "receipt")
         }
     }
 }
+

@@ -122,11 +122,30 @@ fun WalletScreen(
                     Text(selectedMethod.name, style = MaterialTheme.typography.titleLarge, color = TextPrimary, fontWeight = FontWeight.Black)
                     Text("${methodTxs.size} transaksi direkodkan", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                 }
-                IconButton(onClick = {
-                    onDeleteAccount(selectedMethod)
-                    viewingAccountHistory = null
-                }) {
-                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete Account", tint = RoseExpense)
+                var showConfirmDeleteAcc by remember { mutableStateOf(false) }
+                if (showConfirmDeleteAcc) {
+                    AlertDialog(
+                        onDismissRequest = { showConfirmDeleteAcc = false },
+                        containerColor = SurfaceDark,
+                        title = { Text("Padam Akaun ${selectedMethod.name}?", color = TextPrimary, fontWeight = FontWeight.Bold) },
+                        text = { Text("Akaun ini akan dibuang daripada senarai Wallet anda.", color = TextSecondary) },
+                        confirmButton = {
+                            Button(
+                                onClick = {
+                                    onDeleteAccount(selectedMethod)
+                                    showConfirmDeleteAcc = false
+                                    viewingAccountHistory = null
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = RoseExpense)
+                            ) { Text("Padam Akaun", color = Color.White, fontWeight = FontWeight.Bold) }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showConfirmDeleteAcc = false }) { Text("Batal", color = TextMuted) }
+                        }
+                    )
+                }
+                TextButton(onClick = { showConfirmDeleteAcc = true }) {
+                    Text("Padam Akaun", color = RoseExpense, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -174,7 +193,15 @@ fun WalletScreen(
                                     )
                                     Text(tx.date, style = MaterialTheme.typography.labelSmall, color = TextMuted)
                                 }
-                                Text(formatMoney(tx.amount, currency), style = MaterialTheme.typography.titleMedium, color = RoseExpense, fontWeight = FontWeight.Bold)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(formatMoney(tx.amount, currency), style = MaterialTheme.typography.titleMedium, color = RoseExpense, fontWeight = FontWeight.Bold)
+                                    IconButton(
+                                        onClick = { onDeleteIncome(tx) },
+                                        modifier = Modifier.size(30.dp)
+                                    ) {
+                                        Icon(Icons.Rounded.DeleteOutline, contentDescription = "Padam Log", tint = RoseExpense, modifier = Modifier.size(18.dp))
+                                    }
+                                }
                             }
                         }
                     }
@@ -573,4 +600,5 @@ low.contains("gx") -> Color(0xFF281947)
 else -> parseColorHex(fallbackHex).copy(alpha = 0.28f)
 }
 }
+
 

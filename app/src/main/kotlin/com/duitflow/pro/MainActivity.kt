@@ -65,6 +65,11 @@ enum class BottomTab(val label: String, val icon: ImageVector) {
 }
 
 class MainActivity : ComponentActivity() {
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        runCatching { com.duitflow.pro.data.remote.SupabaseManager.client.handleDeeplinks(intent) }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
@@ -199,6 +204,7 @@ private fun DuitFlowRoot(vm: MainViewModel) {
                         showTxSheet = true
                     },
                     onDeleteTransaction = vm::deleteTransaction,
+                    onLogNextInstallment = { nextTx -> vm.saveTransaction(nextTx) },
                     onAddFirstTransaction = {
                         editingTx = null
                         showTxSheet = true
@@ -296,6 +302,9 @@ private fun DuitFlowRoot(vm: MainViewModel) {
         }
     }
 }
+
+
+
 
 
 

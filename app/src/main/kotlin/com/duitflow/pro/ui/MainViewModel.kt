@@ -1,4 +1,4 @@
-package com.duitflow.pro.ui
+﻿package com.duitflow.pro.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -328,3 +328,4 @@ class MainViewModel(private val repo: DuitFlowRepository) : ViewModel() {
         }
     }
 }
+

@@ -441,7 +441,7 @@ fun TransactionEditorSheet(
                 onSelectCategory = { cat ->
                     selectedCategory = cat.name
                     selectedIcon = cat.icon
-                    cat.subcategories.firstOrNull()?.let { selectedSubcategory = it }
+                    selectedSubcategory = cat.subcategories.firstOrNull() ?: ""
                 },
                 onSelectSubcategory = { sub -> selectedSubcategory = sub },
                 showAccountPicker = (type == TransactionType.EXPENSE),
@@ -488,6 +488,8 @@ fun TransactionEditorSheet(
         }
     }
 }
+
+
 
 
 

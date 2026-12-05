@@ -1,307 +1,598 @@
 ﻿package com.duitflow.pro.ui.screens
 
+import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Category
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.duitflow.pro.data.model.CategoryItem
 import com.duitflow.pro.data.model.TransactionType
 import com.duitflow.pro.ui.components.DuitCard
-import com.duitflow.pro.ui.components.EmptyStateCard
-import com.duitflow.pro.ui.components.IconRegistry
-import com.duitflow.pro.ui.theme.BackgroundDark
-import com.duitflow.pro.ui.theme.BorderSubtle
-import com.duitflow.pro.ui.theme.EmeraldPrimary
-import com.duitflow.pro.ui.theme.EmeraldSoft
-import com.duitflow.pro.ui.theme.RoseExpense
-import com.duitflow.pro.ui.theme.RoseSoft
-import com.duitflow.pro.ui.theme.SurfaceDark
-import com.duitflow.pro.ui.theme.SurfaceElevated
-import com.duitflow.pro.ui.theme.TextMuted
-import com.duitflow.pro.ui.theme.TextPrimary
-import com.duitflow.pro.ui.theme.TextSecondary
+import com.duitflow.pro.ui.theme.*
+import org.json.JSONArray
+import java.util.Locale
 
-@OptIn(ExperimentalLayoutApi::class)
+private val clayIconChoices = listOf(
+    "clay_home" to "🏠",
+    "clay_bag" to "🛍️",
+    "clay_invest" to "📈",
+    "clay_mosque" to "🕌",
+    "clay_food" to "🍜",
+    "clay_groceries" to "🧺",
+    "clay_car" to "🚗",
+    "clay_bills" to "💡",
+    "clay_money" to "💰",
+    "clay_gift" to "🎁",
+    "clay_health" to "💊",
+    "clay_travel" to "✈️"
+)
+
+private fun resolveClayEmoji(iconKey: String, categoryName: String): String {
+    clayIconChoices.firstOrNull { it.first == iconKey }?.let { return it.second }
+    val low = "$iconKey $categoryName".lowercase(Locale.US)
+    return when {
+        low.contains("keperluan") || low.contains("home") || low.contains("shield") -> "🏠"
+        low.contains("kemahuan") || low.contains("shopping") || low.contains("bag") -> "🛍️"
+        low.contains("pelaburan") || low.contains("invest") || low.contains("trending") -> "📈"
+        low.contains("akhirat") || low.contains("mosque") || low.contains("favorite") -> "🕌"
+        low.contains("makan") || low.contains("food") -> "🍜"
+        low.contains("grocer") || low.contains("dapur") -> "🧺"
+        low.contains("transport") || low.contains("car") || low.contains("minyak") -> "🚗"
+        low.contains("bill") || low.contains("bil") -> "💡"
+        low.contains("salary") || low.contains("gaji") || low.contains("income") -> "💰"
+        low.contains("bonus") || low.contains("gift") -> "🎁"
+        else -> "📦"
+    }
+}
+
+private object CategoryOrderPrefs {
+    private const val PREF = "duitflow_cat_order_pref"
+    private const val KEY = "cat_order_ids"
+
+    fun loadOrder(context: Context): List<String> {
+        val raw = context.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString(KEY, null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { arr.getString(it) }
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveOrder(context: Context, ids: List<String>) {
+        val arr = JSONArray()
+        ids.forEach { arr.put(it) }
+        context.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString(KEY, arr.toString()).apply()
+    }
+}
+
+@Composable
+private fun ClayIconBadge(iconKey: String, categoryName: String, sizeDp: Int = 42) {
+    val emoji = resolveClayEmoji(iconKey, categoryName)
+    Box(
+        modifier = Modifier
+            .size(sizeDp.dp)
+            .shadow(4.dp, RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(14.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF283244), Color(0xFF171E2B))
+                )
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(14.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text = emoji, fontSize = (sizeDp * 0.52).sp)
+    }
+}
+
 @Composable
 fun CategoriesScreen(
     categories: List<CategoryItem>,
-    onSaveCategory: (name: String, type: TransactionType, icon: String, subs: List<String>, existingId: String) -> Unit,
+    onSaveCategory: (existingId: String, name: String, type: TransactionType, icon: String, subcategories: List<String>) -> Unit,
     onDeleteCategory: (CategoryItem) -> Unit,
     onBack: () -> Unit = {}
 ) {
+    val context = LocalContext.current
     var selectedType by remember { mutableStateOf(TransactionType.EXPENSE) }
-    var editingCategory by remember { mutableStateOf<CategoryItem?>(null) }
-    var showEditor by remember { mutableStateOf(false) }
+    val expandedIds = remember { mutableStateMapOf<String, Boolean>() }
 
-    val filtered = remember(categories, selectedType) {
+    var savedOrder by remember { mutableStateOf(CategoryOrderPrefs.loadOrder(context)) }
+    val filteredRaw = remember(categories, selectedType) {
         categories.filter { it.type == selectedType }
     }
-
-    if (showEditor) {
-        CategoryEditorDialog(
-            initial = editingCategory,
-            defaultType = selectedType,
-            onDismiss = {
-                showEditor = false
-                editingCategory = null
-            },
-            onSave = { name, type, icon, subs ->
-                onSaveCategory(name, type, icon, subs, editingCategory?.id ?: "")
-                showEditor = false
-                editingCategory = null
-            }
-        )
+    val orderedList = remember(filteredRaw, savedOrder) {
+        val orderMap = savedOrder.withIndex().associate { it.value to it.index }
+        filteredRaw.sortedBy { orderMap[it.id] ?: Int.MAX_VALUE }.toMutableStateList()
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onBack) { Text("← Settings", color = EmeraldPrimary, fontWeight = FontWeight.Bold) }
-                Spacer(Modifier.width(8.dp))
-                Text("Categories", style = MaterialTheme.typography.headlineMedium, color = TextPrimary)
-            }
-                Button(
-                    onClick = {
-                        editingCategory = null
-                        showEditor = true
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = BackgroundDark),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                ) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Category", fontWeight = FontWeight.SemiBold)
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(SurfaceDark)
-                    .border(1.dp, BorderSubtle, RoundedCornerShape(14.dp))
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                TransactionType.entries.forEach { t ->
-                    val selected = selectedType == t
-                    val activeColor = if (t == TransactionType.EXPENSE) RoseExpense else EmeraldPrimary
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (selected) activeColor else SurfaceDark)
-                            .clickable { selectedType = t }
-                            .padding(vertical = 9.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            t.label,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (selected) BackgroundDark else TextSecondary
-                        )
-                    }
-                }
+    // State Dialog Tambah / Edit Kategori
+    var editingCategory by remember { mutableStateOf<CategoryItem?>(null) }
+    var showCategoryEditor by remember { mutableStateOf(false) }
+
+    // State Dialog Pantas Tambah / Edit Sub-kategori
+    var quickSubTargetCat by remember { mutableStateOf<CategoryItem?>(null) }
+    var editingSubOldName by remember { mutableStateOf<String?>(null) }
+
+    // State Drag-to-Reorder
+    var draggingIndex by remember { mutableIntStateOf(-1) }
+    var dragOffsetY by remember { mutableFloatStateOf(0f) }
+
+    // Dialog Tambah / Edit Kategori (dengan Pilihan Ikon 3D Clay)
+    if (showCategoryEditor) {
+        var catName by remember { mutableStateOf(editingCategory?.name ?: "") }
+        var catIcon by remember { mutableStateOf(editingCategory?.icon ?: "clay_home") }
+        val subItems = remember {
+            mutableStateListOf<String>().apply {
+                addAll(editingCategory?.subcategories ?: emptyList())
             }
         }
+        var newSubText by remember { mutableStateOf("") }
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            if (filtered.isEmpty()) {
-                item {
-                    EmptyStateCard(
-                        icon = Icons.Rounded.Category,
-                        title = "No ${selectedType.label.lowercase()} categories",
-                        subtitle = "Create custom categories and subcategories to organize your transactions.",
-                        actionLabel = "Add Category",
-                        onAction = {
-                            editingCategory = null
-                            showEditor = true
-                        }
+        AlertDialog(
+            onDismissRequest = { showCategoryEditor = false; editingCategory = null },
+            containerColor = SurfaceDark,
+            shape = RoundedCornerShape(22.dp),
+            title = {
+                Text(
+                    text = if (editingCategory == null) "Tambah Kategori" else "Edit Kategori",
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Black
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = catName,
+                        onValueChange = { catName = it },
+                        label = { Text("Nama Kategori") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
                     )
-                }
-            } else {
-                items(filtered, key = { it.id }) { cat ->
-                    val isExp = cat.type == TransactionType.EXPENSE
-                    DuitCard(onClick = {
-                        editingCategory = cat
-                        showEditor = true
-                    }) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(if (isExp) RoseSoft else EmeraldSoft),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    IconRegistry.resolve(cat.icon),
-                                    contentDescription = null,
-                                    tint = if (isExp) RoseExpense else EmeraldPrimary
-                                )
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(cat.name, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-                                Text(
-                                    "${cat.subcategories.size} subcategories • Tap to edit",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = TextMuted
-                                )
-                            }
-                            IconButton(onClick = { onDeleteCategory(cat) }) {
-                                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete category", tint = TextMuted)
-                            }
-                        }
-                        if (cat.subcategories.isNotEmpty()) {
-                            Spacer(Modifier.height(10.dp))
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                cat.subcategories.forEach { sub ->
-                                    Text(
-                                        text = sub,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = TextSecondary,
+
+                    Text("Pilih Ikon 3D Clay", color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        clayIconChoices.chunked(6).forEach { rowIcons ->
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                rowIcons.forEach { (key, emo) ->
+                                    val active = catIcon == key
+                                    Box(
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(SurfaceElevated)
-                                            .padding(horizontal = 10.dp, vertical = 5.dp)
-                                    )
+                                            .weight(1f)
+                                            .aspectRatio(1f)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(if (active) EmeraldSoft else SurfaceElevated)
+                                            .border(
+                                                width = if (active) 1.5.dp else 1.dp,
+                                                color = if (active) EmeraldPrimary else BorderSubtle,
+                                                shape = RoundedCornerShape(12.dp)
+                                            )
+                                            .clickable { catIcon = key },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(emo, fontSize = 18.sp)
+                                    }
                                 }
                             }
                         }
                     }
-                }
-            }
-        }
-    }
-}
 
-@Composable
-private fun CategoryEditorDialog(
-    initial: CategoryItem?,
-    defaultType: TransactionType,
-    onDismiss: () -> Unit,
-    onSave: (String, TransactionType, String, List<String>) -> Unit
+                    Text("Sub-kategori (${subItems.size})", color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+OutlinedTextField(
+value = newSubText,
+onValueChange = { newSubText = it },
+placeholder = { Text("Tambah sub-kategori...", fontSize = 12.sp) },
+singleLine = true,
+shape = RoundedCornerShape(12.dp),
+modifier = Modifier.weight(1f)
+)
+IconButton(
+onClick = {
+val clean = newSubText.trim()
+if (clean.isNotBlank() && clean !in subItems) {
+subItems.add(clean)
+newSubText = ""
+}
+},
+modifier = Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(EmeraldPrimary)
 ) {
-    var name by remember { mutableStateOf(initial?.name ?: "") }
-    var type by remember { mutableStateOf(initial?.type ?: defaultType) }
-    var icon by remember { mutableStateOf(initial?.icon ?: "category") }
-    var subsText by remember { mutableStateOf(initial?.subcategories?.joinToString(", ") ?: "") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = SurfaceDark,
-        title = { Text(if (initial == null) "Add Category" else "Edit Category", color = TextPrimary) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Category Name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = subsText,
-                    onValueChange = { subsText = it },
-                    label = { Text("Subcategories (comma-separated)") },
-                    placeholder = { Text("e.g. Groceries, Coffee, Dining") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text("Choose Icon", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    IconRegistry.allIcons.forEach { (key, vec) ->
-                        val active = icon == key
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(if (active) EmeraldSoft else SurfaceElevated)
-                                .border(1.dp, if (active) EmeraldPrimary else BorderSubtle, CircleShape)
-                                .clickable { icon = key },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(vec, contentDescription = key, tint = if (active) EmeraldPrimary else TextSecondary, modifier = Modifier.size(18.dp))
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    val subs = subsText.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-                    if (name.isNotBlank()) onSave(name, type, icon, subs)
-                },
-                enabled = name.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = BackgroundDark)
-            ) { Text("Save") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = TextMuted) }
-        }
-    )
+Icon(Icons.Rounded.Add, contentDescription = "Add Sub", tint = BackgroundDark)
 }
-
-
+}
+if (subItems.isNotEmpty()) {
+Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+subItems.forEach { s ->
+Row(
+modifier = Modifier
+.fillMaxWidth()
+.clip(RoundedCornerShape(10.dp))
+.background(SurfaceElevated)
+.padding(horizontal = 12.dp, vertical = 6.dp),
+verticalAlignment = Alignment.CenterVertically,
+horizontalArrangement = Arrangement.SpaceBetween
+) {
+Text(s, color = TextPrimary, fontSize = 13.sp)
+Text(
+text = "✕",
+color = RoseExpense,
+fontWeight = FontWeight.Bold,
+modifier = Modifier.clickable { subItems.remove(s) }
+)
+}
+}
+}
+}
+}
+},
+confirmButton = {
+Button(
+enabled = catName.isNotBlank(),
+onClick = {
+onSaveCategory(
+editingCategory?.id ?: "",
+catName.trim(),
+selectedType,
+catIcon,
+subItems.toList()
+)
+showCategoryEditor = false
+editingCategory = null
+},
+colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = BackgroundDark)
+) {
+Text("Simpan", fontWeight = FontWeight.Bold)
+}
+},
+dismissButton = {
+TextButton(onClick = { showCategoryEditor = false; editingCategory = null }) {
+Text("Batal", color = TextMuted)
+}
+}
+)
+}
+// Dialog Pantas Tambah / Edit Sub-kategori (Apabila tekan butang "+" pada baris kategori)
+quickSubTargetCat?.let { targetCat ->
+var subInput by remember { mutableStateOf(editingSubOldName ?: "") }
+AlertDialog(
+onDismissRequest = { quickSubTargetCat = null; editingSubOldName = null },
+containerColor = SurfaceDark,
+shape = RoundedCornerShape(20.dp),
+title = {
+Text(
+text = if (editingSubOldName == null) "Tambah Sub-kategori (${targetCat.name})" else "Edit Sub-kategori",
+color = TextPrimary,
+fontWeight = FontWeight.Bold,
+fontSize = 16.sp
+)
+},
+text = {
+OutlinedTextField(
+value = subInput,
+onValueChange = { subInput = it },
+placeholder = { Text("cth: Makan Tengah Hari, ASB, Sedekah...") },
+singleLine = true,
+shape = RoundedCornerShape(14.dp),
+modifier = Modifier.fillMaxWidth()
+)
+},
+confirmButton = {
+Button(
+enabled = subInput.isNotBlank(),
+onClick = {
+val clean = subInput.trim()
+val updatedSubs = if (editingSubOldName != null) {
+targetCat.subcategories.map { if (it == editingSubOldName) clean else it }
+} else {
+(targetCat.subcategories + clean).distinct()
+}
+onSaveCategory(targetCat.id, targetCat.name, targetCat.type, targetCat.icon, updatedSubs)
+expandedIds[targetCat.id] = true
+quickSubTargetCat = null
+editingSubOldName = null
+},
+colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = BackgroundDark)
+) {
+Text("Simpan", fontWeight = FontWeight.Bold)
+}
+},
+dismissButton = {
+TextButton(onClick = { quickSubTargetCat = null; editingSubOldName = null }) {
+Text("Batal", color = TextMuted)
+}
+}
+)
+}
+Column(
+modifier = Modifier
+.fillMaxSize()
+.background(BackgroundDark)
+.padding(horizontal = 16.dp, vertical = 12.dp),
+verticalArrangement = Arrangement.spacedBy(14.dp)
+) {
+// Bar Atas: Butang "<" di Kiri, Tajuk "Categories" di Tengah, & Butang "+" di Kanan (Gaya Gambar 2)
+Row(
+modifier = Modifier.fillMaxWidth(),
+verticalAlignment = Alignment.CenterVertically,
+horizontalArrangement = Arrangement.SpaceBetween
+) {
+IconButton(
+onClick = onBack,
+modifier = Modifier.size(38.dp).clip(CircleShape).background(SurfaceDark)
+) {
+Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = TextPrimary)
+}
+Text(
+text = "Categories",
+color = TextPrimary,
+fontWeight = FontWeight.Black,
+fontSize = 19.sp
+)
+Box(
+modifier = Modifier
+.size(38.dp)
+.clip(RoundedCornerShape(12.dp))
+.background(
+Brush.verticalGradient(listOf(Color(0xFFFB7185), Color(0xFFE11D48)))
+)
+.clickable {
+editingCategory = null
+showCategoryEditor = true
+},
+contentAlignment = Alignment.Center
+) {
+Icon(Icons.Rounded.Add, contentDescription = "Add Category", tint = Color.White, modifier = Modifier.size(22.dp))
+}
+}
+// Pemilih Pill: Expense | Income (Gaya Gambar 2)
+Row(
+modifier = Modifier
+.fillMaxWidth()
+.clip(CircleShape)
+.background(SurfaceDark)
+.border(1.dp, BorderSubtle, CircleShape)
+.padding(4.dp),
+horizontalArrangement = Arrangement.spacedBy(4.dp)
+) {
+listOf(TransactionType.EXPENSE to "Expense", TransactionType.INCOME to "Income").forEach { (t, lbl) ->
+val active = selectedType == t
+Box(
+modifier = Modifier
+.weight(1f)
+.clip(CircleShape)
+.background(if (active) SurfaceElevated else Color.Transparent)
+.clickable { selectedType = t }
+.padding(vertical = 10.dp),
+contentAlignment = Alignment.Center
+) {
+Text(
+text = lbl,
+color = if (active) TextPrimary else TextSecondary,
+fontWeight = FontWeight.Bold,
+fontSize = 14.sp
+)
+}
+}
+}
+// Senarai Kategori Gaya Gambar 2 (Expandable + Ikon 3D Clay + Butang "+" Subkategori + Drag Handle)
+LazyColumn(
+modifier = Modifier.fillMaxSize(),
+contentPadding = PaddingValues(bottom = 92.dp),
+verticalArrangement = Arrangement.spacedBy(10.dp)
+) {
+itemsIndexed(orderedList, key = { _, item -> item.id }) { index, cat ->
+val isExpanded = expandedIds[cat.id] == true
+val isDragging = draggingIndex == index
+Column(
+modifier = Modifier
+.fillMaxWidth()
+.graphicsLayer {
+translationY = if (isDragging) dragOffsetY else 0f
+scaleX = if (isDragging) 1.02f else 1f
+scaleY = if (isDragging) 1.02f else 1f
+}
+.clip(RoundedCornerShape(18.dp))
+.background(if (isDragging) SurfaceElevated else SurfaceDark)
+.border(
+width = 1.dp,
+color = if (isDragging) EmeraldPrimary else BorderSubtle,
+shape = RoundedCornerShape(18.dp)
+)
+.padding(horizontal = 12.dp, vertical = 10.dp)
+) {
+// Baris Utama Kategori
+Row(
+modifier = Modifier.fillMaxWidth(),
+verticalAlignment = Alignment.CenterVertically,
+horizontalArrangement = Arrangement.spacedBy(10.dp)
+) {
+// Anak panah lipat (>) + Ikon 3D Clay + Nama Kategori
+Row(
+modifier = Modifier
+.weight(1f)
+.clickable { expandedIds[cat.id] = !isExpanded },
+verticalAlignment = Alignment.CenterVertically,
+horizontalArrangement = Arrangement.spacedBy(10.dp)
+) {
+Icon(
+imageVector = if (isExpanded) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.KeyboardArrowRight,
+contentDescription = null,
+tint = TextSecondary,
+modifier = Modifier.size(20.dp)
+)
+ClayIconBadge(iconKey = cat.icon, categoryName = cat.name, sizeDp = 40)
+Column(modifier = Modifier.weight(1f)) {
+Text(cat.name, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+if (cat.subcategories.isNotEmpty()) {
+Text("${cat.subcategories.size} sub-kategori", color = TextMuted, fontSize = 11.sp)
+}
+}
+}
+// Butang Bulat "+" untuk terus tambah Sub-kategori (Gaya Gambar 2)
+Box(
+modifier = Modifier
+.size(32.dp)
+.clip(CircleShape)
+.background(Color(0xFF17253B))
+.clickable {
+editingSubOldName = null
+quickSubTargetCat = cat
+},
+contentAlignment = Alignment.Center
+) {
+Icon(Icons.Rounded.Add, contentDescription = "Add Subcategory", tint = Color(0xFF38BDF8), modifier = Modifier.size(18.dp))
+}
+// Pemegang Drag-to-Reorder (⋮⋮)
+Icon(
+imageVector = Icons.Rounded.DragIndicator,
+contentDescription = "Drag to reorder",
+tint = TextMuted,
+modifier = Modifier
+.size(22.dp)
+.pointerInput(cat.id) {
+detectDragGesturesAfterLongPress(
+onDragStart = {
+draggingIndex = index
+dragOffsetY = 0f
+},
+onDrag = { change, dragAmount ->
+change.consume()
+dragOffsetY += dragAmount.y
+val rowHeightPx = 150f
+if (dragOffsetY > rowHeightPx && draggingIndex < orderedList.lastIndex) {
+val item = orderedList.removeAt(draggingIndex)
+orderedList.add(draggingIndex + 1, item)
+draggingIndex++
+dragOffsetY = 0f
+} else if (dragOffsetY < -rowHeightPx && draggingIndex > 0) {
+val item = orderedList.removeAt(draggingIndex)
+orderedList.add(draggingIndex - 1, item)
+draggingIndex--
+dragOffsetY = 0f
+}
+},
+onDragEnd = {
+draggingIndex = -1
+dragOffsetY = 0f
+val newIds = orderedList.map { it.id }
+savedOrder = newIds
+CategoryOrderPrefs.saveOrder(context, newIds)
+},
+onDragCancel = {
+draggingIndex = -1
+dragOffsetY = 0f
+}
+)
+}
+)
+}
+// Bahagian Terbuka: Senarai Sub-kategori + Butang Edit / Padam Kategori
+AnimatedVisibility(
+visible = isExpanded,
+enter = expandVertically() + fadeIn(),
+exit = shrinkVertically() + fadeOut()
+) {
+Column(
+modifier = Modifier
+.fillMaxWidth()
+.padding(top = 10.dp, start = 28.dp),
+verticalArrangement = Arrangement.spacedBy(8.dp)
+) {
+HorizontalDivider(color = BorderSubtle)
+if (cat.subcategories.isEmpty()) {
+Text("Tiada sub-kategori lagi. Tekan + di atas untuk tambah.", color = TextMuted, fontSize = 12.sp)
+} else {
+cat.subcategories.forEach { subName ->
+Row(
+modifier = Modifier
+.fillMaxWidth()
+.clip(RoundedCornerShape(10.dp))
+.background(SurfaceElevated)
+.padding(horizontal = 12.dp, vertical = 8.dp),
+verticalAlignment = Alignment.CenterVertically,
+horizontalArrangement = Arrangement.SpaceBetween
+) {
+Text(
+text = subName,
+color = TextPrimary,
+fontSize = 13.sp,
+fontWeight = FontWeight.Medium,
+modifier = Modifier.weight(1f).clickable {
+editingSubOldName = subName
+quickSubTargetCat = cat
+}
+)
+Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+Text(
+text = "✎",
+color = Color(0xFF38BDF8),
+fontSize = 14.sp,
+modifier = Modifier.clickable {
+editingSubOldName = subName
+quickSubTargetCat = cat
+}
+)
+Text(
+text = "✕",
+color = RoseExpense,
+fontSize = 13.sp,
+fontWeight = FontWeight.Bold,
+modifier = Modifier.clickable {
+val remaining = cat.subcategories.filterNot { it == subName }
+onSaveCategory(cat.id, cat.name, cat.type, cat.icon, remaining)
+}
+)
+}
+}
+}
+}
+// Bar Tindakan Edit & Padam Kategori
+Row(
+modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+horizontalArrangement = Arrangement.End,
+verticalAlignment = Alignment.CenterVertically
+) {
+TextButton(onClick = {
+editingCategory = cat
+showCategoryEditor = true
+}) {
+Text("✎ Edit Kategori", color = EmeraldPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+}
+TextButton(onClick = { onDeleteCategory(cat) }) {
+Text("🗑️ Padam", color = RoseExpense, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+}
+}
+}
+}
+}
+}
+}
+}
+}

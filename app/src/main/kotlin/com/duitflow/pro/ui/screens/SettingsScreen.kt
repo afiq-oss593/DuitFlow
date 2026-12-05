@@ -43,6 +43,7 @@ fun SettingsScreen(
     lastSyncMs: Long,
     authBusy: Boolean,
     onSignIn: (String, String) -> Unit,
+    onGoogleSignIn: () -> Unit = {},
     onSignUp: (String, String) -> Unit,
     onSignOut: () -> Unit,
     onSyncNow: () -> Unit,
@@ -140,9 +141,31 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showCloudAuthPopup = false },
             containerColor = SurfaceDark,
+            shape = RoundedCornerShape(22.dp),
             title = { Text(if (isRegister) "Create Cloud Account" else "Cloud Sync Sign In", color = TextPrimary, fontWeight = FontWeight.Bold) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = {
+                            showCloudAuthPopup = false
+                            onGoogleSignIn()
+                        },
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = androidx.compose.ui.graphics.Color.White,
+                            contentColor = androidx.compose.ui.graphics.Color(0xFF111827)
+                        )
+                    ) {
+                        Text("G   Continue with Google", fontWeight = FontWeight.Black, fontSize = 14.sp)
+                    }
+
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        HorizontalDivider(modifier = Modifier.weight(1f), color = BorderSubtle)
+                        Text("atau guna emel", color = TextMuted, fontSize = 11.sp)
+                        HorizontalDivider(modifier = Modifier.weight(1f), color = BorderSubtle)
+                    }
+
                     OutlinedTextField(value = emailTxt, onValueChange = { emailTxt = it }, label = { Text("Email") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = passTxt, onValueChange = { passTxt = it }, label = { Text("Password") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     TextButton(onClick = { isRegister = !isRegister }) {
@@ -667,5 +690,6 @@ private fun PasteJsonImportDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = TextMuted) } }
     )
 }
+
 
 
