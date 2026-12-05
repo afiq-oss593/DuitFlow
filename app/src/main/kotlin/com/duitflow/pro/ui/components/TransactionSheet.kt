@@ -442,24 +442,26 @@ fun TransactionEditorSheet(
                     cat.subcategories.firstOrNull()?.let { selectedSubcategory = it }
                 },
                 onSelectSubcategory = { sub -> selectedSubcategory = sub },
-                showAccountPicker = (type == TransactionType.EXPENSE),
                 showAccountPicker = (type == TransactionType.EXPENSE)
             )
+
+            val parsedAmount = amountText.toDoubleOrNull()
+            val canSave = title.isNotBlank() && parsedAmount != null && parsedAmount > 0.0
 
             Button(
                 onClick = {
                     val amt = parsedAmount ?: return@Button
-                    val account = accounts.firstOrNull { it.id == selectedAccountId }
+                    val acc = accounts.firstOrNull { it.id == selectedAccountId } ?: accounts.firstOrNull()
                     onSave(
                         TransactionItem(
                             id = initial?.id ?: "",
-                            title = title.ifBlank { selectedSubcategory.ifBlank { selectedCategory } },
+                            title = title.trim(),
                             amount = amt,
                             type = type,
                             category = selectedCategory,
                             subcategory = selectedSubcategory,
-                            accountId = account?.id,
-                            accountName = account?.name ?: "",
+                            accountId = if (type == TransactionType.EXPENSE) (acc?.id ?: "") else "",
+                            accountName = if (type == TransactionType.EXPENSE) (acc?.name ?: "Cash") else "",
                             date = selectedDate.toString(),
                             icon = selectedIcon
                         )
@@ -467,32 +469,12 @@ fun TransactionEditorSheet(
                     onDismiss()
                 },
                 enabled = canSave,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (type == TransactionType.EXPENSE) RoseExpense else EmeraldPrimary,
-                    contentColor = TextPrimary
-                )
+                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = BackgroundDark)
             ) {
-                Text(
-                    text = if (initial == null) "Add ${type.label}" else "Save Changes",
-                    fontWeight = FontWeight.Bold
-                )
+                Text(if (initial == null) "✓ Save Transaction" else "✓ Update Transaction", fontWeight = FontWeight.Bold)
             }
         }
-    
-
-
-
-
-
-
+    }
 }
-}
-
-
-
-
-
