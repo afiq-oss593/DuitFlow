@@ -98,7 +98,8 @@ fun TransactionEditorSheet(
     currency: String,
     defaultDate: LocalDate,
     onDismiss: () -> Unit,
-    onSave: (TransactionItem) -> Unit
+    onSave: (TransactionItem) -> Unit,
+    onDelete: ((TransactionItem) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -488,6 +489,7 @@ fun TransactionEditorSheet(
         }
     }
 }
+
 
 
 

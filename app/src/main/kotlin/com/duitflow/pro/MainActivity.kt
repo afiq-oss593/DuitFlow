@@ -67,17 +67,17 @@ enum class BottomTab(val label: String, val icon: ImageVector) {
 class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
-        runCatching { com.duitflow.pro.data.remote.SupabaseClientProvider.createClient().handleDeeplinks(intent) }
+        (application as? DuitFlowApp)?.container?.repository?.handleDeeplink(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        runCatching { com.duitflow.pro.data.remote.SupabaseClientProvider.createClient().handleDeeplinks(intent) }
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(BackgroundDark.toArgb()),
             navigationBarStyle = SystemBarStyle.dark(SurfaceDark.toArgb())
         )
         val app = application as DuitFlowApp
+        app.container.repository.handleDeeplink(intent)
         setContent {
             DuitFlowTheme {
                 val vm: MainViewModel = viewModel(factory = MainViewModel.Factory(app.container.repository))
@@ -312,6 +312,7 @@ private fun DuitFlowRoot(vm: MainViewModel) {
         }
     }
 }
+
 
 
 

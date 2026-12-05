@@ -331,18 +331,17 @@ class MainViewModel(private val repo: DuitFlowRepository) : ViewModel() {
         }
     }
 
+    fun handleDeeplink(intent: android.content.Intent) {
+        repo.handleDeeplink(intent)
+    }
+
     fun signInWithGoogle() {
         viewModelScope.launch {
-            runCatching {
-                com.duitflow.pro.data.remote.SupabaseClientProvider.createClient().auth.signInWith(
-                    provider = Google,
-                    redirectUrl = "com.duitflow.pro://login-callback"
-                )
-            }.onFailure {
-                _message.value = "Ralat Google Sign-In: ${it.message}"
-            }
+            repo.signInWithGoogle()
+                .onFailure { _message.value = "Ralat Google Sign-In: ${it.message}" }
         }
     }
 }
+
 
 

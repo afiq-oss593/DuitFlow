@@ -30,6 +30,8 @@ import com.duitflow.pro.data.model.UserSettingsDto
 import com.duitflow.pro.data.model.WeekStart
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.handleDeeplinks
+import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.postgrest.from
@@ -872,15 +874,13 @@ class DuitFlowRepository(
         targetAccountName = targetAccountName,
         updatedAt = now
     )
+
+    fun handleDeeplink(intent: android.content.Intent) {
+        runCatching { .handleDeeplinks(intent) }
+    }
+
+    suspend fun signInWithGoogle(): Result<Unit> = runCatching {
+        val c = supabase ?: error("Supabase client tidak aktif")
+        c.auth.signInWith(provider = Google, redirectUrl = "com.duitflow.pro://login-callback")
+    }
 }
-
-
-
-
-
-
-
-
-
-
-
