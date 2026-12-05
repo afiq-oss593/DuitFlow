@@ -141,7 +141,7 @@ fun TransactionEditorSheet(
         mutableStateOf(initial?.icon ?: currentCategoryObj?.icon ?: "receipt")
     }
     var showDatePicker by remember { mutableStateOf(false) }
-    var installmentMonths by remember { mutableStateOf<Int?>(null) }
+    val initialInst = remember(initial) { initial?.title?.takeIf { it.contains("(") && it.endsWith(")") }?.substringAfterLast("/")?.removeSuffix(")")?.toIntOrNull() }; var installmentMonths by remember { mutableStateOf<Int?>(initialInst) }
     var installmentFreq by remember { mutableStateOf("Monthly") }
 
     // On-device Receipt OCR state
@@ -444,7 +444,15 @@ fun TransactionEditorSheet(
                     cat.subcategories.firstOrNull()?.let { selectedSubcategory = it }
                 },
                 onSelectSubcategory = { sub -> selectedSubcategory = sub },
-                showAccountPicker = (type == TransactionType.EXPENSE)
+                showAccountPicker = (type == TransactionType.EXPENSE),
+                totalAmount = amountText.toDoubleOrNull() ?: 0.0,
+                firstPaymentDateLabel = selectedDate.format(DateTimeFormatter.ofPattern("MMM d")),
+                installmentMonths = installmentMonths,
+                installmentFrequency = installmentFreq,
+                onUpdateInstallment = { m, f ->
+                    installmentMonths = m
+                    installmentFreq = f
+                }
             )
 
             val parsedAmount = amountText.toDoubleOrNull()
@@ -457,7 +465,7 @@ fun TransactionEditorSheet(
                     onSave(
                         TransactionItem(
                             id = initial?.id ?: "",
-                            title = if (type == TransactionType.EXPENSE && installmentMonths != null && installmentMonths!! > 1) "${title.trim()} (1/$installmentMonths)" else title.trim(),
+                            title = run { val baseTitle = if (title.contains(" (") && title.endsWith(")")) title.substringBeforeLast(" (").trim() else title.trim(); if (type == TransactionType.EXPENSE && installmentMonths != null && installmentMonths!! > 1) "$baseTitle (1/$installmentMonths)" else baseTitle },
                             amount = amt,
                             type = type,
                             category = selectedCategory,
@@ -480,5 +488,6 @@ fun TransactionEditorSheet(
         }
     }
 }
+
 
 

@@ -27,7 +27,7 @@ import com.duitflow.pro.ui.components.AnimatedAccountAppear
 import com.duitflow.pro.ui.components.AnimatedMoneyText
 import com.duitflow.pro.ui.components.DuitCard
 import com.duitflow.pro.ui.components.EmptyStateCard
-import com.duitflow.pro.ui.components.MalaysiaAccountLogo
+import com.duitflow.pro.ui.components.AccountLogoWithCustom
 import com.duitflow.pro.ui.components.formatMoney
 import com.duitflow.pro.ui.theme.*
 import java.time.LocalDate
@@ -355,7 +355,7 @@ modifier = Modifier
 verticalAlignment = Alignment.CenterVertically,
 horizontalArrangement = Arrangement.spacedBy(5.dp)
 ) {
-MalaysiaAccountLogo(name = tx.accountName, sizeDp = 15)
+AccountLogoWithCustom(accountName = tx.accountName, sizeDp = 15)
 Text(
 text = tx.accountName.ifBlank { "Cash" },
 color = Color(0xFF38BDF8),
@@ -412,3 +412,4 @@ else -> "🧾" to Color(0xFF1E2532)
 }
 
 }
+

@@ -1,28 +1,36 @@
 ﻿package com.duitflow.pro.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.duitflow.pro.data.model.*
 import com.duitflow.pro.ui.components.*
 import com.duitflow.pro.ui.theme.*
 import java.time.LocalDate
+import java.util.Locale
 
 @Composable
 fun WalletScreen(
@@ -47,132 +55,133 @@ fun WalletScreen(
     onDeleteIncome: (TransactionItem) -> Unit = {},
     onLogInstallmentExpense: (title: String, amount: Double, walletId: String, walletName: String, date: String) -> Unit = { _, _, _, _, _ -> }
 ) {
+    val context = LocalContext.current
     var selectedSubTab by remember { mutableIntStateOf(0) }
     val subTabs = listOf("Accounts", "Goals", "Items")
 
-    var editingAccount by remember { mutableStateOf<Account?>(null) }
+    var allGroups by remember { mutableStateOf(WalletGroupStorage.loadAllGroups(context)) }
+    val collapsedGroups = remember { mutableStateMapOf<String, Boolean>() }
+
+    var showCreateGroupScreen by remember { mutableStateOf(false) }
+    var addingToGroup by remember { mutableStateOf<String?>(null) }
     var viewingAccountHistory by remember { mutableStateOf<Account?>(null) }
-    var showAccountDialog by remember { mutableStateOf(false) }
-    var showQuickIncomeDialog by remember { mutableStateOf(false) }
-    var editingIncomeTx by remember { mutableStateOf<TransactionItem?>(null) }
+
     var showGoalDialog by remember { mutableStateOf(false) }
     var topUpGoalTarget by remember { mutableStateOf<GoalItem?>(null) }
     var showCommitmentDialog by remember { mutableStateOf(false) }
     var showPurchasedDialog by remember { mutableStateOf(false) }
 
+    // SKRIN 2: Create Group
+    if (showCreateGroupScreen) {
+        CreateGroupFullScreen(
+            onCancel = { showCreateGroupScreen = false },
+            onSave = { newGrp ->
+                allGroups = WalletGroupStorage.addGroup(context, newGrp)
+                showCreateGroupScreen = false
+            }
+        )
+        return
+    }
+
+    // SKRIN 3 & 4: New Account + Choose Logo (Library / Custom)
+    addingToGroup?.let { targetGrp ->
+        NewAccountFullScreen(
+            initialGroup = targetGrp,
+            allGroups = allGroups,
+            currency = currency,
+            onCancel = { addingToGroup = null },
+            onSave = { name, type, grpName, badgeType, colorHex, customLogoPath ->
+                WalletGroupStorage.saveAccountMeta(context, name, grpName, badgeType, customLogoPath)
+                onSaveAccount(name, type, 0.0, colorHex, "")
+                addingToGroup = null
+            }
+        )
+        return
+    }
+
+    // HALAMAN PENUH SEJARAH TRANSAKSI MENGIKUT WALLET YANG DIKETIK
     viewingAccountHistory?.let { selectedMethod ->
+        BackHandler { viewingAccountHistory = null }
         val methodTxs = allTransactions.filter {
             it.type == TransactionType.EXPENSE &&
             (it.accountId == selectedMethod.id || it.accountName.equals(selectedMethod.name, ignoreCase = true))
         }
         val totalMethodSpent = methodTxs.sumOf { it.amount }
-        AlertDialog(
-            onDismissRequest = { viewingAccountHistory = null },
-            containerColor = SurfaceDark,
-            title = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    MalaysiaAccountLogo(name = selectedMethod.name, sizeDp = 34)
-                    Column {
-                        Text(selectedMethod.name, color = TextPrimary, fontWeight = FontWeight.Bold)
-                        Text("Jumlah dibelanjakan: ${formatMoney(totalMethodSpent, currency)}", color = RoseExpense, style = MaterialTheme.typography.labelMedium)
+
+        Column(modifier = Modifier.fillMaxSize().background(BackgroundDark)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                IconButton(onClick = { viewingAccountHistory = null }) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = TextPrimary)
+                }
+                AccountLogoWithCustom(accountName = selectedMethod.name, sizeDp = 38)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(selectedMethod.name, style = MaterialTheme.typography.titleLarge, color = TextPrimary, fontWeight = FontWeight.Black)
+                    Text("${methodTxs.size} transaksi direkodkan", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                }
+                IconButton(onClick = {
+                    onDeleteAccount(selectedMethod)
+                    viewingAccountHistory = null
+                }) {
+                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete Account", tint = RoseExpense)
+                }
+            }
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 36.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                item {
+                    DuitCard(containerColor = SurfaceElevated) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("JUMLAH DIBELANJAKAN (${selectedMethod.name.uppercase()})", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                            Text(formatMoney(totalMethodSpent, currency), style = MaterialTheme.typography.headlineMedium, color = RoseExpense, fontWeight = FontWeight.Black)
+                        }
                     }
                 }
-            },
-            text = {
+
                 if (methodTxs.isEmpty()) {
-                    Text("Belum ada transaksi direkodkan menggunakan ${selectedMethod.name}.", color = TextSecondary)
-                } else {
-                    LazyColumn(modifier = Modifier.height(280.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(methodTxs, key = { it.id }) { tx ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(SurfaceElevated).padding(10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                    item {
+                        DuitCard {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(tx.title, color = TextPrimary, fontWeight = FontWeight.Bold, maxLines = 1)
-                                    Text("${tx.date} • ${tx.category}", color = TextMuted, style = MaterialTheme.typography.labelSmall)
+                                Text("Tiada transaksi lagi", color = TextPrimary, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.height(4.dp))
+                                Text("Perbelanjaan yang dibayar guna ${selectedMethod.name} akan dipaparkan di sini.", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                } else {
+                    items(methodTxs, key = { it.id }) { tx ->
+                        DuitCard(containerColor = SurfaceDark) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(tx.title, style = MaterialTheme.typography.titleMedium, color = TextPrimary, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        text = if (tx.subcategory.isNotBlank()) "${tx.category} • ${tx.subcategory}" else tx.category,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TextSecondary
+                                    )
+                                    Text(tx.date, style = MaterialTheme.typography.labelSmall, color = TextMuted)
                                 }
-                                Text(formatMoney(tx.amount, currency), color = RoseExpense, fontWeight = FontWeight.Bold)
+                                Text(formatMoney(tx.amount, currency), style = MaterialTheme.typography.titleMedium, color = RoseExpense, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { viewingAccountHistory = null }) {
-                    Text("Tutup", color = EmeraldPrimary, fontWeight = FontWeight.Bold)
-                }
             }
-        )
-    }
-
-    if (showQuickIncomeDialog) {
-        var incTitle by remember { mutableStateOf("Gaji / Duit Masuk") }
-        var incAmount by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { showQuickIncomeDialog = false },
-            containerColor = SurfaceDark,
-            title = { Text("💰 Tambah Duit Masuk (Income)", color = TextPrimary, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(value = incTitle, onValueChange = { incTitle = it }, label = { Text("Sumber / Catatan") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = incAmount, onValueChange = { incAmount = it }, label = { Text("Jumlah ($currency)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
-                }
-            },
-            confirmButton = {
-                val amt = incAmount.toDoubleOrNull()
-                Button(
-                    onClick = { if (amt != null && amt > 0) { onQuickIncome(incTitle.ifBlank { "Income" }, amt); showQuickIncomeDialog = false } },
-                    enabled = amt != null && amt > 0,
-                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = BackgroundDark)
-                ) { Text("Simpan Income", fontWeight = FontWeight.Bold) }
-            },
-            dismissButton = { TextButton(onClick = { showQuickIncomeDialog = false }) { Text("Batal", color = TextMuted) } }
-        )
-    }
-
-    editingIncomeTx?.let { incTx ->
-        var editTitle by remember { mutableStateOf(incTx.title) }
-        var editAmt by remember { mutableStateOf(if (incTx.amount % 1.0 == 0.0) incTx.amount.toInt().toString() else incTx.amount.toString()) }
-        AlertDialog(
-            onDismissRequest = { editingIncomeTx = null },
-            containerColor = SurfaceDark,
-            title = { Text("✏️ Edit Duit Masuk (Income)", color = TextPrimary, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(value = editTitle, onValueChange = { editTitle = it }, label = { Text("Sumber / Catatan") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = editAmt, onValueChange = { editAmt = it }, label = { Text("Jumlah ($currency)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
-                }
-            },
-            confirmButton = {
-                val parsed = editAmt.toDoubleOrNull()
-                Button(
-                    onClick = { if (parsed != null && parsed > 0) { onUpdateIncome(incTx.copy(title = editTitle.ifBlank { "Income" }, amount = parsed)); editingIncomeTx = null } },
-                    enabled = parsed != null && parsed > 0,
-                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = BackgroundDark)
-                ) { Text("Simpan", fontWeight = FontWeight.Bold) }
-            },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = { onDeleteIncome(incTx); editingIncomeTx = null }) { Text("Padam", color = RoseExpense) }
-                    TextButton(onClick = { editingIncomeTx = null }) { Text("Batal", color = TextMuted) }
-                }
-            }
-        )
-    }
-
-    if (showAccountDialog) {
-        MalaysiaAccountSelectorDialog(
-            initialName = editingAccount?.name ?: "",
-            initialBalance = editingAccount?.balance?.toString() ?: "",
-            onDismiss = { showAccountDialog = false; editingAccount = null },
-            onSave = { name, type, balance, colorHex ->
-                onSaveAccount(name, type, balance, colorHex, editingAccount?.id ?: "")
-                showAccountDialog = false
-                editingAccount = null
-            }
-        )
+        }
+        return
     }
 
     if (showGoalDialog) {
@@ -185,30 +194,29 @@ fun WalletScreen(
             title = { Text("New Savings Goal", color = TextPrimary, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = gName, onValueChange = { gName = it }, label = { Text("Goal Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = gTarget, onValueChange = { gTarget = it }, label = { Text("Target ($currency)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = gSaved, onValueChange = { gSaved = it }, label = { Text("Saved ($currency)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
-                }
-            },
-            confirmButton = {
-                val tVal = gTarget.toDoubleOrNull()
-                Button(enabled = gName.isNotBlank() && tVal != null && tVal > 0, onClick = { onAddGoal(gName.trim(), tVal!!, gSaved.toDoubleOrNull() ?: 0.0); showGoalDialog = false }, colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = BackgroundDark)) { Text("Save", fontWeight = FontWeight.Bold) }
-            },
-            dismissButton = { TextButton(onClick = { showGoalDialog = false }) { Text("Cancel", color = TextMuted) } }
-        )
-    }
-
-    topUpGoalTarget?.let { goal ->
-        var amtTxt by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { topUpGoalTarget = null },
-            containerColor = SurfaceDark,
-            title = { Text("Top Up ${goal.name}", color = TextPrimary, fontWeight = FontWeight.Bold) },
-            text = { OutlinedTextField(value = amtTxt, onValueChange = { amtTxt = it }, label = { Text("Amount ($currency)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth()) },
-            confirmButton = {
-                val v = amtTxt.toDoubleOrNull()
-                Button(enabled = v != null && v > 0, onClick = { onTopUpGoal(goal.id, v!!, accounts.firstOrNull()?.id); topUpGoalTarget = null }, colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = BackgroundDark)) { Text("Confirm", fontWeight = FontWeight.Bold) }
-            },
+OutlinedTextField(value = gName, onValueChange = { gName = it }, label = { Text("Goal Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+OutlinedTextField(value = gTarget, onValueChange = { gTarget = it }, label = { Text("Target ($currency)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+OutlinedTextField(value = gSaved, onValueChange = { gSaved = it }, label = { Text("Saved ($currency)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+}
+},
+confirmButton = {
+val tVal = gTarget.toDoubleOrNull()
+Button(enabled = gName.isNotBlank() && tVal != null && tVal > 0, onClick = { onAddGoal(gName.trim(), tVal!!, gSaved.toDoubleOrNull() ?: 0.0); showGoalDialog = false }, colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = BackgroundDark)) { Text("Save", fontWeight = FontWeight.Bold) }
+},
+dismissButton = { TextButton(onClick = { showGoalDialog = false }) { Text("Cancel", color = TextMuted) } }
+)
+}
+topUpGoalTarget?.let { goal ->
+var amtTxt by remember { mutableStateOf("") }
+AlertDialog(
+onDismissRequest = { topUpGoalTarget = null },
+containerColor = SurfaceDark,
+title = { Text("Top Up ${goal.name}", color = TextPrimary, fontWeight = FontWeight.Bold) },
+text = { OutlinedTextField(value = amtTxt, onValueChange = { amtTxt = it }, label = { Text("Amount ($currency)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth()) },
+confirmButton = {
+val v = amtTxt.toDoubleOrNull()
+Button(enabled = v != null && v > 0, onClick = { onTopUpGoal(goal.id, v!!, accounts.firstOrNull()?.id); topUpGoalTarget = null }, colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = BackgroundDark)) { Text("Confirm", fontWeight = FontWeight.Bold) }
+},
 dismissButton = { TextButton(onClick = { topUpGoalTarget = null }) { Text("Cancel", color = TextMuted) } }
 )
 }
@@ -256,98 +264,211 @@ Button(enabled = pName.isNotBlank() && v != null && v > 0, onClick = { onAddPurc
 dismissButton = { TextButton(onClick = { showPurchasedDialog = false }) { Text("Cancel", color = TextMuted) } }
 )
 }
-val netWorth = remember(allTransactions) { allTransactions.filter { it.type == TransactionType.INCOME }.sumOf { it.amount } - allTransactions.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amount } }
-Column(modifier = Modifier.fillMaxSize().background(BackgroundDark)) {
-Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-Text("Wallet", style = MaterialTheme.typography.headlineMedium, color = TextPrimary, fontWeight = FontWeight.Black)
-Spacer(Modifier.height(10.dp))
+val totalIn = remember(allTransactions) { allTransactions.filter { it.type == TransactionType.INCOME }.sumOf { it.amount } }
+val totalOut = remember(allTransactions) { allTransactions.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amount } }
+val netWorth = totalIn - totalOut
+Box(modifier = Modifier.fillMaxSize().background(BackgroundDark)) {
+Column(modifier = Modifier.fillMaxSize()) {
+// Bar Atas: Tab "Accounts | Goals | Items" + Butang "+" di Penjuru Kanan untuk Create Group (Gaya Gambar 2)
 Row(
-modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(SurfaceDark).border(1.dp, BorderSubtle, RoundedCornerShape(14.dp)).padding(4.dp),
-horizontalArrangement = Arrangement.spacedBy(4.dp)
+modifier = Modifier
+.fillMaxWidth()
+.padding(horizontal = 16.dp, vertical = 12.dp),
+verticalAlignment = Alignment.CenterVertically,
+horizontalArrangement = Arrangement.SpaceBetween
 ) {
+Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
 subTabs.forEachIndexed { idx, title ->
 val selected = selectedSubTab == idx
+Column(
+modifier = Modifier.clickable { selectedSubTab = idx },
+horizontalAlignment = Alignment.CenterHorizontally
+) {
+Text(
+text = title,
+color = if (selected) TextPrimary else TextSecondary,
+fontWeight = if (selected) FontWeight.Black else FontWeight.SemiBold,
+fontSize = 18.sp
+)
+Spacer(Modifier.height(4.dp))
 Box(
-modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (selected) EmeraldPrimary else SurfaceDark).clickable { selectedSubTab = idx }.padding(vertical = 9.dp),
+modifier = Modifier
+.width(if (selected) 48.dp else 0.dp)
+.height(3.dp)
+.clip(RoundedCornerShape(2.dp))
+.background(if (selected) Color(0xFF38BDF8) else Color.Transparent)
+)
+}
+}
+}
+// Butang "+" di atas kanan untuk Create Group
+Box(
+modifier = Modifier
+.size(34.dp)
+.clip(CircleShape)
+.background(SurfaceElevated)
+.border(1.dp, BorderSubtle, CircleShape)
+.clickable { showCreateGroupScreen = true },
 contentAlignment = Alignment.Center
 ) {
-Text(title, color = if (selected) BackgroundDark else TextSecondary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
-}
-}
+Icon(Icons.Rounded.Add, contentDescription = "Create Group", tint = EmeraldPrimary, modifier = Modifier.size(20.dp))
 }
 }
 when (selectedSubTab) {
 0 -> LazyColumn(
 modifier = Modifier.fillMaxSize(),
-contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 36.dp),
-verticalArrangement = Arrangement.spacedBy(12.dp)
+contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 104.dp),
+verticalArrangement = Arrangement.spacedBy(16.dp)
 ) {
+// Kad Ringkasan Atas (Gaya Gambar 1 & Gambar 2 — Tanpa butang Income / Payment Method)
 item {
-DuitCard(containerColor = SurfaceElevated) {
+DuitCard(containerColor = SurfaceDark) {
 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
 Column {
-Text("BAKI DUIT KESELURUHAN", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+Text("NET WORTH", style = MaterialTheme.typography.labelSmall, color = TextSecondary, fontWeight = FontWeight.Bold)
 Spacer(Modifier.height(4.dp))
-AnimatedMoneyText(targetAmount = netWorth, currency = currency, color = if (netWorth >= 0) EmeraldPrimary else RoseExpense, fontSizeSp = 28)
+AnimatedMoneyText(
+targetAmount = netWorth,
+currency = currency,
+color = if (netWorth >= 0) TextPrimary else RoseExpense,
+fontSizeSp = 28
+)
 }
-Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-Button(
-onClick = { showQuickIncomeDialog = true },
-modifier = Modifier.weight(1f),
-shape = RoundedCornerShape(12.dp),
-colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = BackgroundDark)
-) {
-Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-Spacer(Modifier.width(4.dp))
-Text("Income", fontWeight = FontWeight.Bold)
-}
-Button(
-onClick = { editingAccount = null; showAccountDialog = true },
-modifier = Modifier.weight(1f),
-shape = RoundedCornerShape(12.dp),
-colors = ButtonDefaults.buttonColors(containerColor = SurfaceDark, contentColor = TextPrimary)
-) {
-Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-Spacer(Modifier.width(4.dp))
-Text("Payment Method", fontWeight = FontWeight.SemiBold)
-}
-}
-}
-}
-}
-item {
-Text("KAEDAH BAYARAN (PAYMENT METHODS)", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
-}
-items(accounts, key = { it.id }) { acc ->
-AnimatedAccountAppear {
-DuitCard(onClick = { viewingAccountHistory = acc }) {
-Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-MalaysiaAccountLogo(name = acc.name, sizeDp = 40)
-Spacer(Modifier.width(12.dp))
+HorizontalDivider(color = BorderSubtle)
+Row(modifier = Modifier.fillMaxWidth()) {
 Column(modifier = Modifier.weight(1f)) {
-Text(acc.name, style = MaterialTheme.typography.titleMedium, color = TextPrimary, fontWeight = FontWeight.Bold)
-Text(if (acc.type == AccountType.BANK) "Bank Account" else "Cash / E-Wallet", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+Text("↗ INCOME", color = EmeraldPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+Spacer(Modifier.height(2.dp))
+Text(formatMoney(totalIn, currency), color = EmeraldPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
 }
-IconButton(onClick = { onDeleteAccount(acc) }) {
-Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete", tint = TextMuted)
-}
-}
-}
-}
-}
-if (incomeTransactions.isNotEmpty()) {
-item {
-Spacer(Modifier.height(6.dp))
-Text("REKOD DUIT MASUK (KETIK UNTUK EDIT)", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
-}
-items(incomeTransactions, key = { it.id }) { inc ->
-DuitCard(onClick = { editingIncomeTx = inc }) {
-Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
 Column(modifier = Modifier.weight(1f)) {
-Text(inc.title, style = MaterialTheme.typography.titleMedium, color = TextPrimary, fontWeight = FontWeight.Bold)
-Text(inc.date, style = MaterialTheme.typography.labelSmall, color = TextMuted)
+Text("↘ SPENT", color = RoseExpense, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+Spacer(Modifier.height(2.dp))
+Text(formatMoney(totalOut, currency), color = RoseExpense, fontWeight = FontWeight.Bold, fontSize = 14.sp)
 }
-Text("+${formatMoney(inc.amount, currency)}", style = MaterialTheme.typography.titleMedium, color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+}
+}
+}
+}
+// Susunan Kumpulan Kad Bertingkat Berwarna (Gaya Gambar 2)
+items(allGroups, key = { it }) { grpName ->
+val groupAccounts = accounts.filter {
+WalletGroupStorage.getAccountGroup(context, it.name, it.type).equals(grpName, ignoreCase = true)
+}
+val groupTotalSpent = groupAccounts.sumOf { acc ->
+allTransactions.filter {
+it.type == TransactionType.EXPENSE &&
+(it.accountId == acc.id || it.accountName.equals(acc.name, ignoreCase = true))
+}.sumOf { it.amount }
+}
+val isCollapsed = collapsedGroups[grpName] == true
+val isCustomGroup = grpName !in WalletGroupStorage.defaultGroups
+Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+// Header Kumpulan (cth: CASH   -RM12.28)
+Row(
+modifier = Modifier
+.fillMaxWidth()
+.clickable { collapsedGroups[grpName] = !isCollapsed }
+.padding(horizontal = 2.dp),
+horizontalArrangement = Arrangement.SpaceBetween,
+verticalAlignment = Alignment.CenterVertically
+) {
+Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+Text(
+text = grpName.uppercase(Locale.US),
+color = TextSecondary,
+fontWeight = FontWeight.Bold,
+fontSize = 12.sp
+)
+if (isCustomGroup) {
+Text(
+text = "✕",
+color = RoseExpense,
+fontSize = 11.sp,
+modifier = Modifier.clickable {
+allGroups = WalletGroupStorage.deleteCustomGroup(context, grpName)
+}
+)
+}
+}
+Text(
+text = if (groupTotalSpent > 0.0) "-${formatMoney(groupTotalSpent, currency)}" else formatMoney(0.0, currency),
+color = if (groupTotalSpent > 0.0) RoseExpense else TextSecondary,
+fontWeight = FontWeight.Bold,
+fontSize = 12.sp
+)
+}
+if (!isCollapsed) {
+if (groupAccounts.isEmpty()) {
+Box(
+modifier = Modifier
+.fillMaxWidth()
+.clip(RoundedCornerShape(16.dp))
+.background(SurfaceDark)
+.border(1.dp, BorderSubtle, RoundedCornerShape(16.dp))
+.clickable { addingToGroup = grpName }
+.padding(14.dp),
+contentAlignment = Alignment.Center
+) {
+Text("+ Tambah akaun dalam $grpName", color = TextMuted, fontSize = 12.sp)
+}
+} else {
+// Kad Bertingkat Berwarna (Stacked Deck)
+Column(
+modifier = Modifier
+.fillMaxWidth()
+.clip(RoundedCornerShape(18.dp))
+.border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(18.dp))
+) {
+groupAccounts.forEachIndexed { index, acc ->
+val accSpent = allTransactions.filter {
+it.type == TransactionType.EXPENSE &&
+(it.accountId == acc.id || it.accountName.equals(acc.name, ignoreCase = true))
+}.sumOf { it.amount }
+val isLast = index == groupAccounts.lastIndex
+val cardTint = getBrandCardTint(acc.name, acc.colorHex)
+Box(
+modifier = Modifier
+.fillMaxWidth()
+.height(if (isLast) 96.dp else 64.dp)
+.background(
+Brush.horizontalGradient(
+listOf(cardTint, cardTint.copy(alpha = 0.72f))
+)
+)
+.clickable { viewingAccountHistory = acc }
+.padding(horizontal = 16.dp, vertical = 14.dp),
+contentAlignment = Alignment.TopCenter
+) {
+Row(
+modifier = Modifier.fillMaxWidth(),
+verticalAlignment = Alignment.CenterVertically,
+horizontalArrangement = Arrangement.SpaceBetween
+) {
+Row(
+verticalAlignment = Alignment.CenterVertically,
+horizontalArrangement = Arrangement.spacedBy(12.dp),
+modifier = Modifier.weight(1f)
+) {
+AccountLogoWithCustom(accountName = acc.name, sizeDp = 34)
+Text(
+text = acc.name,
+color = Color.White,
+fontWeight = FontWeight.Bold,
+fontSize = 15.sp,
+maxLines = 1
+)
+}
+Text(
+text = if (accSpent > 0.0) "-${formatMoney(accSpent, currency)}" else formatMoney(0.0, currency),
+color = if (accSpent > 0.0) Color(0xFFFDA4AF) else Color.White.copy(alpha = 0.85f),
+fontWeight = FontWeight.Bold,
+fontSize = 14.sp
+)
+}
+}
+}
+}
 }
 }
 }
@@ -355,7 +476,7 @@ Text("+${formatMoney(inc.amount, currency)}", style = MaterialTheme.typography.t
 }
 1 -> LazyColumn(
 modifier = Modifier.fillMaxSize(),
-contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 36.dp),
+contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 104.dp),
 verticalArrangement = Arrangement.spacedBy(12.dp)
 ) {
 item {
@@ -380,7 +501,7 @@ OutlinedButton(onClick = { topUpGoalTarget = goal }) { Text("Top Up", color = Te
 }
 else -> LazyColumn(
 modifier = Modifier.fillMaxSize(),
-contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 36.dp),
+contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 104.dp),
 verticalArrangement = Arrangement.spacedBy(12.dp)
 ) {
 item {
@@ -420,7 +541,35 @@ IconButton(onClick = { onDeletePurchasedItem(p) }) { Icon(Icons.Rounded.DeleteOu
 }
 }
 }
+// Butang Pil Terapung "+ Add account" di Penjuru Bawah Kanan (Gaya Gambar 1)
+if (selectedSubTab == 0) {
+Button(
+onClick = { addingToGroup = "E-Wallets" },
+modifier = Modifier
+.align(Alignment.BottomEnd)
+.padding(end = 18.dp, bottom = 18.dp)
+.height(48.dp),
+shape = CircleShape,
+colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = BackgroundDark),
+elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp)
+) {
+Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+Spacer(Modifier.width(6.dp))
+Text("Add account", fontWeight = FontWeight.Black, fontSize = 14.sp)
 }
-
-
-
+}
+}
+}
+private fun getBrandCardTint(name: String, fallbackHex: String): Color {
+val low = name.lowercase(Locale.US)
+return when {
+low == "cash" -> Color(0xFF133B2E)
+low.contains("tng") || low.contains("touch") -> Color(0xFF142D4C)
+low.contains("shopee") -> Color(0xFF331B3F)
+low.contains("mae") || low.contains("maybank") -> Color(0xFF3D3212)
+low.contains("samsung") -> Color(0xFF172544)
+low.contains("cimb") -> Color(0xFF3F161D)
+low.contains("gx") -> Color(0xFF281947)
+else -> parseColorHex(fallbackHex).copy(alpha = 0.28f)
+}
+}

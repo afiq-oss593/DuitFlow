@@ -1,37 +1,22 @@
 ﻿package com.duitflow.pro.ui.screens
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarViewWeek
 import androidx.compose.material.icons.rounded.PieChart
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,10 +24,11 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.duitflow.pro.data.model.CategoryItem
 import com.duitflow.pro.data.model.TransactionItem
 import com.duitflow.pro.data.model.TransactionType
@@ -53,22 +39,13 @@ import com.duitflow.pro.ui.components.DuitCard
 import com.duitflow.pro.ui.components.EmptyStateCard
 import com.duitflow.pro.ui.components.IconRegistry
 import com.duitflow.pro.ui.components.formatMoney
-import com.duitflow.pro.ui.theme.BackgroundDark
-import com.duitflow.pro.ui.theme.BorderSubtle
-import com.duitflow.pro.ui.theme.EmeraldPrimary
-import com.duitflow.pro.ui.theme.EmeraldSoft
-import com.duitflow.pro.ui.theme.RoseExpense
-import com.duitflow.pro.ui.theme.RoseSoft
-import com.duitflow.pro.ui.theme.SurfaceDark
-import com.duitflow.pro.ui.theme.SurfaceElevated
-import com.duitflow.pro.ui.theme.TextMuted
-import com.duitflow.pro.ui.theme.TextPrimary
-import com.duitflow.pro.ui.theme.TextSecondary
+import com.duitflow.pro.ui.theme.*
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
+import kotlin.math.ceil
 
 private data class ChartBarPoint(
     val label: String,
@@ -169,7 +146,7 @@ fun AnalyticsScreen(
     }
 
     val totalSpent = remember(periodTransactions) { periodTransactions.sumOf { it.amount } }
-    val categoryTotals = remember(periodTransactions) {
+    val categoryTotals = remember(periodTransactions, categories) {
         periodTransactions
             .groupBy { it.category }
             .map { (cat, list) ->
@@ -180,16 +157,22 @@ fun AnalyticsScreen(
             .sortedByDescending { it.third }
     }
 
+    val barGrowth by animateFloatAsState(
+        targetValue = 1f,
+        animationSpec = tween(durationMillis = 550),
+        label = "bar_growth"
+    )
+
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        modifier = Modifier.fillMaxSize().background(BackgroundDark),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 92.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text("Analytics", style = MaterialTheme.typography.headlineMedium, color = TextPrimary)
+            Text("Analytics", style = MaterialTheme.typography.headlineMedium, color = TextPrimary, fontWeight = FontWeight.Black)
         }
 
-        // Day / Week / Month / Year Filter Pills
+        // Pemilih Tempoh: Day | Week | Month | Year
         item {
             Row(
                 modifier = Modifier
@@ -200,244 +183,294 @@ fun AnalyticsScreen(
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                AnalyticsPeriod.entries.forEach { option ->
-                    val selected = period == option
+                AnalyticsPeriod.entries.forEach { p ->
+                    val selected = p == period
+                    val label = when (p) {
+                        AnalyticsPeriod.DAY -> "Day"
+                        AnalyticsPeriod.WEEK -> "Week"
+                        AnalyticsPeriod.MONTH -> "Month"
+                        AnalyticsPeriod.YEAR -> "Year"
+                    }
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(10.dp))
                             .background(if (selected) EmeraldPrimary else SurfaceDark)
-                            .clickable { onSelectPeriod(option) }
+                            .clickable { onSelectPeriod(p) }
                             .padding(vertical = 9.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = option.label,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (selected) BackgroundDark else TextSecondary
-                        )
-                    }
-                }
-            }
-        }
-
-        // Toggle button for Week Starts On: Sunday / Monday
-        item {
-            DuitCard(onClick = onToggleWeekStart) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Icon(Icons.Rounded.CalendarViewWeek, contentDescription = null, tint = EmeraldPrimary)
-                        Column {
-                            Text("Week Starts On", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-                            Text("Tap to switch Sunday / Monday", style = MaterialTheme.typography.labelSmall, color = TextMuted)
-                        }
-                    }
-                    Text(
-                        text = settings.weekStart.label,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = EmeraldPrimary,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(EmeraldSoft)
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
-                }
-            }
-        }
-
-        // Interactive Bar Chart Card
-        item {
-            DuitCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text("${period.label} Spending", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
-                        Text(
-                            text = formatMoney(totalSpent, settings.currencySymbol),
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = TextPrimary
-                        )
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text("Limit: ${formatMoney(settings.dailyLimit, settings.currencySymbol)}/day", style = MaterialTheme.typography.labelSmall, color = TextMuted)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("â— Normal", style = MaterialTheme.typography.labelSmall, color = EmeraldPrimary)
-                            Text("â— Over limit", style = MaterialTheme.typography.labelSmall, color = RoseExpense)
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(14.dp))
-
-                val maxVal = maxOf(
-                    barPoints.maxOfOrNull { it.amount } ?: 0.0,
-                    if (period != AnalyticsPeriod.YEAR) settings.dailyLimit else 0.0,
-                    1.0
-                )
-
-                Canvas(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(175.dp)
-                        .pointerInput(barPoints) {
-                            detectTapGestures { offset ->
-                                if (barPoints.isNotEmpty()) {
-                                    val barSlot = size.width.toFloat() / barPoints.size
-                                    val idx = (offset.x / barSlot).toInt().coerceIn(0, barPoints.lastIndex)
-                                    selectedBarIndex = if (selectedBarIndex == idx) -1 else idx
-                                }
-                            }
-                        }
-                ) {
-                    val count = barPoints.size.coerceAtLeast(1)
-                    val slotWidth = size.width / count
-                    val barWidth = (slotWidth * 0.62f).coerceIn(6f, 44f)
-                    val chartHeight = size.height
-
-                    // Daily limit reference line
-                    if (period != AnalyticsPeriod.YEAR && settings.dailyLimit > 0.0) {
-                        val limitY = chartHeight - ((settings.dailyLimit / maxVal).toFloat() * chartHeight)
-                        drawLine(
-                            color = RoseExpense.copy(alpha = 0.65f),
-                            start = Offset(0f, limitY),
-                            end = Offset(size.width, limitY),
-                            strokeWidth = 2.5f,
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
-                        )
-                    }
-
-                    barPoints.forEachIndexed { index, point ->
-                        val ratio = (point.amount / maxVal).toFloat().coerceIn(0f, 1f)
-                        val barH = if (point.amount > 0.0) (ratio * chartHeight).coerceAtLeast(8f) else 3f
-                        val x = index * slotWidth + (slotWidth - barWidth) / 2f
-                        val y = chartHeight - barH
-                        val exceeds = point.checkDailyLimit && point.amount > settings.dailyLimit
-                        val isSelected = selectedBarIndex == index
-                        val barColor = when {
-                            exceeds -> RoseExpense
-                            point.amount > 0.0 -> EmeraldPrimary
-                            else -> SurfaceElevated
-                        }
-                        drawRoundRect(
-                            color = if (isSelected) barColor else barColor.copy(alpha = 0.85f),
-                            topLeft = Offset(x, y),
-                            size = Size(barWidth, barH),
-                            cornerRadius = CornerRadius(8f, 8f)
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(6.dp))
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    barPoints.forEachIndexed { idx, p ->
-                        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                            if (p.label.isNotEmpty()) {
-                                Text(
-                                    text = p.label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (selectedBarIndex == idx) EmeraldPrimary else TextMuted
-                                )
-                            }
-                        }
-                    }
-                }
-
-                if (selectedBarIndex in barPoints.indices) {
-                    val chosen = barPoints[selectedBarIndex]
-                    val over = chosen.checkDailyLimit && chosen.amount > settings.dailyLimit
-                    Spacer(Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (over) RoseSoft else EmeraldSoft)
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(chosen.fullLabel, style = MaterialTheme.typography.labelMedium, color = TextPrimary)
-                        Text(
-                            text = formatMoney(chosen.amount, settings.currencySymbol) + if (over) " (Over limit)" else "",
-                            style = MaterialTheme.typography.labelMedium,
+                            text = label,
+                            color = if (selected) BackgroundDark else TextSecondary,
                             fontWeight = FontWeight.Bold,
-                            color = if (over) RoseExpense else EmeraldPrimary
+                            fontSize = 13.sp
                         )
                     }
                 }
             }
         }
 
-        // Category Spending Breakdown
+        // Kad Week Starts On
         item {
-            Text("Category Breakdown", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-        }
-
-        if (categoryTotals.isEmpty()) {
-            item {
-                EmptyStateCard(
-                    icon = Icons.Rounded.PieChart,
-                    title = "No expenses in this period",
-                    subtitle = "Add expenses on the Home tab to see category trends here."
-                )
-            }
-        } else {
-            items(categoryTotals, key = { it.first }) { (catName, iconKey, sum) ->
-                val pct = if (totalSpent > 0.0) (sum / totalSpent).toFloat() else 0f
-                DuitCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+            DuitCard(onClick = onToggleWeekStart, containerColor = SurfaceDark) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(RoseSoft),
+                            modifier = Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(EmeraldSoft),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(IconRegistry.resolve(iconKey), contentDescription = null, tint = RoseExpense, modifier = Modifier.size(20.dp))
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(catName, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-                                Text(
-                                    "${formatMoney(sum, settings.currencySymbol)} (${(pct * 100).toInt()}%)",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = TextSecondary
-                                )
-                            }
-                            Spacer(Modifier.height(6.dp))
-                            LinearProgressIndicator(
-                                progress = { pct.coerceIn(0f, 1f) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(7.dp)
-                                    .clip(RoundedCornerShape(4.dp)),
-                                color = RoseExpense,
-                                trackColor = SurfaceElevated,
-                                strokeCap = StrokeCap.Round
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
+Icon(Icons.Rounded.CalendarViewWeek, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(20.dp))
 }
-
-
-
-
+Column {
+Text("Week Starts On", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+Text("Tap to switch Sunday / Monday", color = TextSecondary, fontSize = 12.sp)
+}
+}
+Box(
+modifier = Modifier
+.clip(RoundedCornerShape(10.dp))
+.background(EmeraldSoft)
+.padding(horizontal = 12.dp, vertical = 6.dp)
+) {
+Text(
+text = if (settings.weekStart == WeekStart.SUN) "Sunday" else "Monday",
+color = EmeraldPrimary,
+fontWeight = FontWeight.Bold,
+fontSize = 12.sp
+)
+}
+}
+}
+}
+// Kad Graf Utama dengan Nombor di Sebelah Kiri & Legenda Bersih
+item {
+val periodTitle = when (period) {
+AnalyticsPeriod.DAY -> "Today Spending"
+AnalyticsPeriod.WEEK -> "Week Spending"
+AnalyticsPeriod.MONTH -> "Month Spending"
+AnalyticsPeriod.YEAR -> "Year Spending"
+}
+val rawMax = maxOf(
+barPoints.maxOfOrNull { it.amount } ?: 0.0,
+if (period != AnalyticsPeriod.YEAR) settings.dailyLimit * 1.25 else 0.0,
+10.0
+)
+val chartMax = ceil(rawMax / 5.0) * 5.0
+val chartMid = chartMax / 2.0
+DuitCard(containerColor = SurfaceDark) {
+Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+Row(
+modifier = Modifier.fillMaxWidth(),
+horizontalArrangement = Arrangement.SpaceBetween,
+verticalAlignment = Alignment.Top
+) {
+Column {
+Text(periodTitle, color = TextSecondary, fontSize = 12.sp)
+Spacer(Modifier.height(2.dp))
+Text(
+text = formatMoney(totalSpent, settings.currencySymbol),
+color = TextPrimary,
+fontWeight = FontWeight.Black,
+fontSize = 24.sp
+)
+if (selectedBarIndex in barPoints.indices) {
+val pt = barPoints[selectedBarIndex]
+Text(
+text = "${pt.fullLabel}: ${formatMoney(pt.amount, settings.currencySymbol)}",
+color = EmeraldPrimary,
+fontSize = 12.sp,
+fontWeight = FontWeight.SemiBold
+)
+}
+}
+Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+if (period != AnalyticsPeriod.YEAR) {
+Text(
+text = "Limit: ${formatMoney(settings.dailyLimit, settings.currencySymbol)}/day",
+color = TextSecondary,
+fontSize = 11.sp
+)
+}
+// Legenda Bulatan Warna Bersih (Tiada simbol pelik)
+Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(EmeraldPrimary))
+Text("Normal", color = EmeraldPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+}
+Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(RoseExpense))
+Text("Over limit", color = RoseExpense, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+}
+}
+}
+}
+// Graf dengan Kolum Nombor di Sebelah Kiri (Y-Axis)
+Row(
+modifier = Modifier.fillMaxWidth(),
+verticalAlignment = Alignment.Top
+) {
+// Kolum Nombor Y-Axis (Atas, Tengah, 0)
+Column(
+modifier = Modifier
+.height(170.dp)
+.padding(end = 8.dp),
+verticalArrangement = Arrangement.SpaceBetween,
+horizontalAlignment = Alignment.End
+) {
+Text(
+text = "${settings.currencySymbol}${chartMax.toInt()}",
+color = TextMuted,
+fontSize = 10.sp,
+fontWeight = FontWeight.SemiBold
+)
+Text(
+text = "${settings.currencySymbol}${if (chartMid % 1.0 == 0.0) chartMid.toInt().toString() else String.format("%.1f", chartMid)}",
+color = TextMuted,
+fontSize = 10.sp,
+fontWeight = FontWeight.SemiBold
+)
+Text(
+text = "${settings.currencySymbol}0",
+color = TextMuted,
+fontSize = 10.sp,
+fontWeight = FontWeight.SemiBold
+)
+}
+// Kawasan Bar & Label Hari
+Column(modifier = Modifier.weight(1f)) {
+Canvas(
+modifier = Modifier
+.fillMaxWidth()
+.height(170.dp)
+.pointerInput(barPoints) {
+detectTapGestures { offset ->
+if (barPoints.isNotEmpty()) {
+val slotW = size.width / barPoints.size.toFloat()
+val idx = (offset.x / slotW).toInt().coerceIn(0, barPoints.lastIndex)
+selectedBarIndex = if (selectedBarIndex == idx) -1 else idx
+}
+}
+}
+) {
+val w = size.width
+val h = size.height
+// Garis Grid Mendatar (Atas, Tengah, Bawah)
+listOf(0f, h / 2f, h).forEach { yPos ->
+drawLine(
+color = BorderSubtle.copy(alpha = 0.45f),
+start = Offset(0f, yPos),
+end = Offset(w, yPos),
+strokeWidth = 1.dp.toPx()
+)
+}
+// Garis Putus-putus Daily Limit
+if (period != AnalyticsPeriod.YEAR && settings.dailyLimit > 0.0) {
+val limitRatio = (settings.dailyLimit / chartMax).toFloat().coerceIn(0f, 1f)
+val limitY = h * (1f - limitRatio)
+drawLine(
+color = RoseExpense.copy(alpha = 0.65f),
+start = Offset(0f, limitY),
+end = Offset(w, limitY),
+strokeWidth = 1.5.dp.toPx(),
+pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
+)
+}
+// Lukis Bar Perbelanjaan
+if (barPoints.isNotEmpty()) {
+val slotW = w / barPoints.size.toFloat()
+val barW = (slotW * 0.42f).coerceIn(4.dp.toPx(), 20.dp.toPx())
+barPoints.forEachIndexed { idx, pt ->
+if (pt.amount > 0.0) {
+val ratio = ((pt.amount / chartMax).toFloat() * barGrowth).coerceIn(0.02f, 1f)
+val barH = h * ratio
+val left = idx * slotW + (slotW - barW) / 2f
+val top = h - barH
+val isOver = pt.checkDailyLimit && pt.amount > settings.dailyLimit
+val barColor = if (isOver) RoseExpense else EmeraldPrimary
+drawRoundRect(
+color = barColor,
+topLeft = Offset(left, top),
+size = Size(barW, barH),
+cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
+)
+}
+}
+}
+}
+Spacer(Modifier.height(6.dp))
+// Label Hari di Bawah Bar (Su, Mo, Tu...)
+Row(modifier = Modifier.fillMaxWidth()) {
+barPoints.forEachIndexed { idx, pt ->
+Text(
+text = pt.label,
+modifier = Modifier.weight(1f),
+textAlign = TextAlign.Center,
+color = if (selectedBarIndex == idx) EmeraldPrimary else TextMuted,
+fontSize = 11.sp,
+fontWeight = if (selectedBarIndex == idx) FontWeight.Bold else FontWeight.Normal,
+maxLines = 1
+)
+}
+}
+}
+}
+}
+}
+}
+// Pecahan Mengikut Kategori (Category Breakdown)
+item {
+Spacer(Modifier.height(4.dp))
+Text("Category Breakdown", style = MaterialTheme.typography.titleMedium, color = TextPrimary, fontWeight = FontWeight.Bold)
+}
+if (categoryTotals.isEmpty()) {
+item {
+EmptyStateCard(
+icon = Icons.Rounded.PieChart,
+title = "No spending data",
+subtitle = "Transactions recorded in this period will break down here."
+)
+}
+} else {
+items(categoryTotals, key = { it.first }) { (catName, catIcon, sum) ->
+val pct = if (totalSpent > 0.0) ((sum / totalSpent) * 100.0).toInt() else 0
+val ratio = if (totalSpent > 0.0) (sum / totalSpent).toFloat().coerceIn(0f, 1f) else 0f
+DuitCard(containerColor = SurfaceDark) {
+Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+Row(
+modifier = Modifier.fillMaxWidth(),
+verticalAlignment = Alignment.CenterVertically,
+horizontalArrangement = Arrangement.SpaceBetween
+) {
+Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+Box(
+modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(RoseSoft),
+contentAlignment = Alignment.Center
+) {
+Icon(IconRegistry.iconFor(catIcon), contentDescription = null, tint = RoseExpense, modifier = Modifier.size(18.dp))
+}
+Text(catName, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+}
+Text(
+text = "${formatMoney(sum, settings.currencySymbol)} ($pct%)",
+color = TextPrimary,
+fontWeight = FontWeight.SemiBold,
+fontSize = 13.sp
+)
+}
+LinearProgressIndicator(
+progress = { ratio },
+modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+color = RoseExpense,
+trackColor = SurfaceElevated
+)
+}
+}
+}
+}
+}
+}
