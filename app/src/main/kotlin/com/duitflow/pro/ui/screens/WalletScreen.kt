@@ -198,6 +198,13 @@ modifier = Modifier.fillMaxWidth(),
 verticalAlignment = Alignment.CenterVertically,
 horizontalArrangement = Arrangement.SpaceBetween
 ) {
+CategorySubcategoryIconBox(
+    category = tx.category,
+    subcategory = tx.subcategory,
+    isIncome = tx.type == TransactionType.INCOME,
+    sizeDp = 42
+)
+Spacer(Modifier.width(10.dp))
 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
 Text(tx.title, style = MaterialTheme.typography.titleMedium, color = TextPrimary, fontWeight = FontWeight.Bold)
 Text(
@@ -599,6 +606,7 @@ low.contains("gx") -> Color(0xFF281947)
 else -> parseColorHex(fallbackHex).copy(alpha = 0.28f)
 }
 }
+
 
 
 

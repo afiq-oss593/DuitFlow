@@ -1,7 +1,13 @@
 ﻿package com.duitflow.pro.ui.screens
-
+import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import com.duitflow.pro.ui.components.UserProfileStorage
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,7 +21,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -106,6 +111,7 @@ fun SettingsScreen(
         }
     }
 
+    val dialogCtx = LocalContext.current
     if (showEditNamePopup) {
         var tempName by remember { mutableStateOf(if (profileName == "Add your name") "" else profileName) }
         AlertDialog(
@@ -124,7 +130,7 @@ fun SettingsScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        profileName = tempName.trim().ifBlank { "Add your name" }
+                        profileName = tempName.trim(); UserProfileStorage.setCustomName(dialogCtx, tempName.trim().ifBlank { "Add your name" })
                         showEditNamePopup = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
@@ -367,21 +373,42 @@ verticalArrangement = Arrangement.spacedBy(12.dp)
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
+                        val profCtx = LocalContext.current
+                        var customAvatarPath by remember { mutableStateOf(UserProfileStorage.getCustomAvatarPath(profCtx)) }
+                        val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+                            if (uri != null) {
+                                val saved = UserProfileStorage.saveAvatarFromUri(profCtx, uri)
+                                if (saved != null) customAvatarPath = saved
+                            }
+                        }
+                        LaunchedEffect(sessionStatus, userEmail) {
+                            val savedName = UserProfileStorage.getCustomName(profCtx)
+                            if (!savedName.isNullOrBlank()) {
+                                profileName = savedName
+                            } else if (!userEmail.isNullOrBlank() && (profileName == "Add your name" || profileName.isBlank())) {
+                                profileName = userEmail.substringBefore("@").replaceFirstChar { it.uppercase() }
+                            }
+                        }
                         Box(
                             modifier = Modifier
-                                .size(56.dp)
+                                .size(58.dp)
                                 .clip(androidx.compose.foundation.shape.CircleShape)
                                 .background(EmeraldSoft)
-                                .border(2.dp, EmeraldPrimary.copy(alpha = 0.5f), androidx.compose.foundation.shape.CircleShape)
-                                .clickable { showEditNamePopup = true },
+                                .border(2.dp, EmeraldPrimary.copy(alpha = 0.6f), androidx.compose.foundation.shape.CircleShape)
+                                .clickable { avatarPicker.launch("image/*") },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = if (profileName == "Add your name") "👤" else profileName.take(1).uppercase(),
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Black,
-                                color = EmeraldPrimary
-                            )
+                            val bmp = remember(customAvatarPath) { customAvatarPath?.let { BitmapFactory.decodeFile(it)?.asImageBitmap() } }
+                            if (bmp != null) {
+                                Image(bitmap = bmp, contentDescription = "Profile Photo", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                            } else {
+                                Text(
+                                    text = if (profileName == "Add your name") "📷" else profileName.take(1).uppercase(),
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = EmeraldPrimary
+                                )
+                            }
                         }
 
                         Column(modifier = Modifier.weight(1f)) {
@@ -690,6 +717,10 @@ private fun PasteJsonImportDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = TextMuted) } }
     )
 }
+
+
+
+
 
 
 

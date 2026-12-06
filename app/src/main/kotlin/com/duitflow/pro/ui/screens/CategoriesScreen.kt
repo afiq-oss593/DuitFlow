@@ -1,4 +1,5 @@
 ﻿package com.duitflow.pro.ui.screens
+import com.duitflow.pro.ui.components.SubcategoryIconResolver
 
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
@@ -240,7 +241,7 @@ modifier = Modifier
 verticalAlignment = Alignment.CenterVertically,
 horizontalArrangement = Arrangement.SpaceBetween
 ) {
-Text(s, color = TextPrimary, fontSize = 13.sp)
+Text("${SubcategoryIconResolver.resolveIcon(catName, s, selectedType == TransactionType.INCOME)}  $s", color = TextPrimary, fontSize = 13.sp)
 Text(
 text = "✕",
 color = RoseExpense,
@@ -597,4 +598,5 @@ Text("🗑️ Padam", color = RoseExpense, fontSize = 12.sp, fontWeight = FontWe
 }
 }
 }
+
 

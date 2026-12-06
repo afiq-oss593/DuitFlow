@@ -491,25 +491,6 @@ fontSize = 15.sp
 }
 }
 private fun getNiceCategoryVisual(category: String, subcategory: String, title: String, isIncome: Boolean): Pair<String, Color> {
-if (isIncome) return "💵" to Color(0xFF0E3326)
-val combined = "$category $subcategory $title".lowercase(Locale.US)
-return when {
-combined.contains("kopi") || combined.contains("makan") || combined.contains("food") || combined.contains("cafe") || combined.contains("saigon") -> "🍜" to Color(0xFF3B2618)
-combined.contains("shopping") || combined.contains("baju") || combined.contains("perfume") || combined.contains("tiktok") || combined.contains("kemahuan") || combined.contains("leisure") -> "🛍️" to Color(0xFF2B2E1E)
-combined.contains("minyak") || combined.contains("tol") || combined.contains("grab") || combined.contains("setel") -> "⛽" to Color(0xFF172B3A)
-combined.contains("bil") || combined.contains("sewa") || combined.contains("keperluan") || combined.contains("personal") -> "🏠" to Color(0xFF1A2E29)
-combined.contains("pelaburan") || combined.contains("invest") || combined.contains("asb") || combined.contains("emas") -> "📈" to Color(0xFF1B2438)
-combined.contains("akhirat") || combined.contains("sedekah") || combined.contains("zakat") -> "🕌" to Color(0xFF2A1E36)
-combined.contains("gunting") || combined.contains("rambut") -> "✂️" to Color(0xFF2D241E)
-else -> "🧾" to Color(0xFF1E2532)
+    return com.duitflow.pro.ui.components.SubcategoryIconResolver.resolveIcon(category, subcategory, isIncome) to
+        com.duitflow.pro.ui.components.SubcategoryIconResolver.resolveBadgeTint(category, isIncome)
 }
-}
-
-
-
-
-
-
-
-
-
