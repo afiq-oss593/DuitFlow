@@ -338,6 +338,8 @@ onClick = { selectedAccountFilter = accName; showAccMenu = false }
 }
 }
 if (typeFilter == "INSTALLMENT") {
+    val today = LocalDate.now()
+    val currentYmStr = YearMonth.from(today).toString()
     val activePlans = filteredTransactions.groupBy {
         if (it.title.contains(" (")) it.title.substringBeforeLast(" (").lowercase() else it.title.lowercase()
     }.mapNotNull { (_, items) ->
@@ -349,26 +351,70 @@ if (typeFilter == "INSTALLMENT") {
         val max = parts.getOrNull(1)?.toIntOrNull() ?: 1
         if (cur < max) Triple(latest, cur, max) else null
     }
-    val monthlyCommitment = activePlans.sumOf { it.first.amount }
+    val dueThisMonth = activePlans.filter { (tx, _, _) ->
+        val nextDateStr = runCatching { LocalDate.parse(tx.date).plusMonths(1).toString() }.getOrDefault("")
+        nextDateStr.startsWith(currentYmStr)
+    }.sumOf { it.first.amount }
     val remainingBalance = activePlans.sumOf { (tx, cur, max) -> tx.amount * (max - cur) }
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color(0xFF0E2923))
-            .border(1.dp, EmeraldPrimary.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column {
-            Text("ANSURAN AKTIF (${activePlans.size})", color = EmeraldPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            Text("${formatMoney(monthlyCommitment, settings.currencySymbol)} / bln", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 14.sp)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(SurfaceDark).border(1.dp, BorderSubtle, RoundedCornerShape(18.dp)).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text("DUE THIS MONTH", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                Text(formatMoney(dueThisMonth, settings.currencySymbol), color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
+            }
+            Column(
+                modifier = Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(SurfaceDark).border(1.dp, BorderSubtle, RoundedCornerShape(18.dp)).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text("LEFT TO PAY", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                Text(formatMoney(remainingBalance, settings.currencySymbol), color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
+            }
         }
-        Column(horizontalAlignment = Alignment.End) {
-            Text("BAKI ANSURAN", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            Text(formatMoney(remainingBalance, settings.currencySymbol), color = RoseExpense, fontWeight = FontWeight.Black, fontSize = 14.sp)
+
+        if (activePlans.isNotEmpty()) {
+            Text("PAYING", color = TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            activePlans.forEach { (planTx, cur, max) ->
+                val cleanPlanTitle = if (planTx.title.contains(" (")) planTx.title.substringBeforeLast(" (") else planTx.title
+                val nextDateFormatted = runCatching { LocalDate.parse(planTx.date).plusMonths(1).format(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US)) }.getOrDefault(planTx.date)
+                val nextDateIso = runCatching { LocalDate.parse(planTx.date).plusMonths(1).toString() }.getOrDefault(LocalDate.now().toString())
+                val nextTag = "${cur + 1}/$max"
+
+                Column(
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(SurfaceDark).border(1.dp, BorderSubtle, RoundedCornerShape(18.dp)).clickable { onEditTransaction(planTx) }.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CategorySubcategoryIconBox(category = planTx.category, subcategory = planTx.subcategory, isIncome = false, sizeDp = 44)
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(cleanPlanTitle, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("Next $nextDateFormatted • ${formatMoney(planTx.amount, settings.currencySymbol)}", color = TextSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("$cur/$max", color = Color(0xFF60A5FA), fontWeight = FontWeight.Black, fontSize = 14.sp)
+                            Box(
+                                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF0E3326)).border(1.dp, EmeraldPrimary.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                                    .clickable { onLogNextInstallment(planTx.copy(id = "", title = "$cleanPlanTitle ($nextTag)", date = nextDateIso)) }
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                Text("Bayar $nextTag ›", color = EmeraldPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                            }
+                        }
+                    }
+
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (stepIdx in 1..max.coerceIn(1, 24)) {
+                            Box(
+                                modifier = Modifier.weight(1f).height(6.dp).clip(CircleShape)
+                                    .background(if (stepIdx <= cur) Color(0xFF60A5FA) else Color(0xFF283044))
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -520,6 +566,8 @@ fontSize = 14.sp
 }
 }
 }
+
+
 
 
 

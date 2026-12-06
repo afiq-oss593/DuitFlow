@@ -3,6 +3,8 @@
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import io.github.jan.supabase.auth.user.UserInfo
 import java.io.File
@@ -27,11 +29,36 @@ object UserProfileStorage {
         return runCatching {
             val dir = File(context.filesDir, "profile_avatar").apply { mkdirs() }
             val outFile = File(dir, "avatar_user.jpg")
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                val bmp = BitmapFactory.decodeStream(input) ?: return null
-                FileOutputStream(outFile).use { out ->
-                    bmp.compress(Bitmap.CompressFormat.JPEG, 88, out)
+
+            val orientation = context.contentResolver.openInputStream(uri)?.use { exifStream ->
+                ExifInterface(exifStream).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL
+                )
+            } ?: ExifInterface.ORIENTATION_NORMAL
+
+            val rawBmp = context.contentResolver.openInputStream(uri)?.use { input ->
+                BitmapFactory.decodeStream(input)
+            } ?: return null
+
+            val degrees = when (orientation) {
+                ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                else -> 0f
+            }
+
+            val finalBmp = if (degrees != 0f) {
+                val matrix = Matrix().apply { postRotate(degrees) }
+                Bitmap.createBitmap(rawBmp, 0, 0, rawBmp.width, rawBmp.height, matrix, true).also {
+                    if (it != rawBmp) rawBmp.recycle()
                 }
+            } else {
+                rawBmp
+            }
+
+            FileOutputStream(outFile).use { out ->
+                finalBmp.compress(Bitmap.CompressFormat.JPEG, 90, out)
             }
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_CUSTOM_AVATAR_PATH, outFile.absolutePath).apply()
             outFile.absolutePath
@@ -49,11 +76,5 @@ object UserProfileStorage {
             .firstNotNullOfOrNull { k -> meta?.get(k)?.toString()?.trim('"')?.takeIf { it.isNotBlank() && it != "null" } }
         if (!googleName.isNullOrBlank()) return googleName
         return user?.email?.substringBefore("@")?.replaceFirstChar { it.uppercase() } ?: "Pengguna DuitFlow"
-    }
-
-    fun resolveGoogleAvatarUrl(user: UserInfo?): String? {
-        val meta = user?.userMetadata ?: return null
-        return listOf("avatar_url", "picture")
-            .firstNotNullOfOrNull { k -> meta[k]?.toString()?.trim('"')?.takeIf { it.startsWith("http") } }
     }
 }

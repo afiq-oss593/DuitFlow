@@ -1,5 +1,6 @@
 ﻿package com.duitflow.pro.ui.components
 
+import android.content.Context
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -20,128 +21,73 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-data class DefaultSubcategoryPreset(
-    val name: String,
-    val icon: String
-)
-
-data class DefaultCategoryPreset(
-    val name: String,
-    val icon: String,
-    val isIncome: Boolean = false,
-    val subcategories: List<DefaultSubcategoryPreset>
-)
-
 object SubcategoryIconResolver {
+    private const val PREFS_ICONS = "duitflow_custom_category_icons"
 
-    val defaultExpenseCategories = listOf(
-        DefaultCategoryPreset(
-            name = "Keperluan",
-            icon = "🏠",
-            subcategories = listOf(
-                DefaultSubcategoryPreset("Makan", "🍱"),
-                DefaultSubcategoryPreset("Minum", "🥤"),
-                DefaultSubcategoryPreset("Minyak", "⛽"),
-                DefaultSubcategoryPreset("Bil", "💡"),
-                DefaultSubcategoryPreset("Personal Care", "🧴"),
-                DefaultSubcategoryPreset("Barang Dapur", "🛒"),
-                DefaultSubcategoryPreset("Kesihatan", "💊")
-            )
-        ),
-        DefaultCategoryPreset(
-            name = "Kemahuan",
-            icon = "🛍️",
-            subcategories = listOf(
-                DefaultSubcategoryPreset("Makan", "🍔"),
-                DefaultSubcategoryPreset("Minum", "☕"),
-                DefaultSubcategoryPreset("Leisure", "🏖️"),
-                DefaultSubcategoryPreset("Entertainment", "🎬"),
-                DefaultSubcategoryPreset("Saja", "✨")
-            )
-        ),
-        DefaultCategoryPreset(
-            name = "Pelaburan",
-            icon = "📈",
-            subcategories = listOf(
-                DefaultSubcategoryPreset("Moomoo Malaysia", "🐂"),
-                DefaultSubcategoryPreset("ASNB Ria", "🏦"),
-                DefaultSubcategoryPreset("TNG GOinvest", "📈"),
-                DefaultSubcategoryPreset("Versa Emas", "🪙"),
-                DefaultSubcategoryPreset("Versa ETF", "📊"),
-                DefaultSubcategoryPreset("Luno Malaysia", "₿"),
-                DefaultSubcategoryPreset("Emas Fizikal", "🥇")
-            )
-        ),
-        DefaultCategoryPreset(
-            name = "Akhirat",
-            icon = "🕌",
-            subcategories = listOf(
-                DefaultSubcategoryPreset("Sedekah", "🤲"),
-                DefaultSubcategoryPreset("Zakat / Wakaf", "🕌"),
-                DefaultSubcategoryPreset("Keluarga", "👨‍👩‍👧")
-            )
-        )
+    val quickEmojiChoices = listOf(
+        "🍱", "🍔", "🍜", "🥤", "☕", "⛽", "💡", "🧴", "🛒", "💊",
+        "🏖️", "🎬", "✨", "🛍️", "🏠", "🚗", "🐂", "🏦", "📈", "🪙",
+        "📊", "₿", "🥇", "🤲", "🕌", "👨‍👩‍👧", "💵", "🎁", "💼", "🧾"
     )
 
-    val defaultIncomeCategories = listOf(
-        DefaultCategoryPreset(
-            name = "Gaji / Income",
-            icon = "💵",
-            isIncome = true,
-            subcategories = listOf(
-                DefaultSubcategoryPreset("Gaji Bulanan", "💵"),
-                DefaultSubcategoryPreset("Bonus / Elaun", "🎁"),
-                DefaultSubcategoryPreset("Side Income", "💼"),
-                DefaultSubcategoryPreset("Pulangan / Dividen", "📈")
-            )
-        )
-    )
+    fun setCustomCategoryIcon(context: Context, categoryName: String, emoji: String) {
+        val key = "cat_${categoryName.trim().lowercase()}"
+        context.getSharedPreferences(PREFS_ICONS, Context.MODE_PRIVATE).edit().putString(key, emoji).apply()
+    }
 
-    fun resolveIcon(category: String?, subcategory: String?, isIncome: Boolean = false): String {
+    fun setCustomSubcategoryIcon(context: Context, categoryName: String, subcategoryName: String, emoji: String) {
+        val key = "sub_${categoryName.trim().lowercase()}_${subcategoryName.trim().lowercase()}"
+        context.getSharedPreferences(PREFS_ICONS, Context.MODE_PRIVATE).edit().putString(key, emoji).apply()
+    }
+
+    fun getCustomCategoryIcon(context: Context?, categoryName: String): String? {
+        if (context == null || categoryName.isBlank()) return null
+        val key = "cat_${categoryName.trim().lowercase()}"
+        return context.getSharedPreferences(PREFS_ICONS, Context.MODE_PRIVATE).getString(key, null)?.takeIf { it.isNotBlank() }
+    }
+
+    fun getCustomSubcategoryIcon(context: Context?, categoryName: String, subcategoryName: String): String? {
+        if (context == null || subcategoryName.isBlank()) return null
+        val key = "sub_${categoryName.trim().lowercase()}_${subcategoryName.trim().lowercase()}"
+        return context.getSharedPreferences(PREFS_ICONS, Context.MODE_PRIVATE).getString(key, null)?.takeIf { it.isNotBlank() }
+    }
+
+    fun resolveIcon(category: String?, subcategory: String?, isIncome: Boolean = false, context: Context? = null): String {
         val cat = category?.trim().orEmpty()
         val sub = subcategory?.trim().orEmpty()
 
-        if (isIncome || cat.equals("Income", ignoreCase = true) || cat.contains("Gaji", ignoreCase = true)) {
-            return when {
-                sub.contains("bonus", true) -> "🎁"
-                sub.contains("dividen", true) || sub.contains("pulangan", true) -> "📈"
-                sub.contains("side", true) -> "💼"
-                else -> "💵"
-            }
-        }
-
         if (sub.isNotEmpty()) {
+            getCustomSubcategoryIcon(context, cat, sub)?.let { return it }
             val isKemahuan = cat.equals("Kemahuan", ignoreCase = true) || cat.equals("Wants", ignoreCase = true)
-
             when (sub.lowercase()) {
                 "makan", "food", "makanan" -> return if (isKemahuan) "🍔" else "🍱"
                 "minum", "drink", "minuman", "kopi", "coffee" -> return if (isKemahuan) "☕" else "🥤"
-                "minyak", "petrol", "fuel" -> return "⛽"
-                "bil", "bills", "utiliti", "elektrik", "air", "internet" -> return "💡"
+                "minyak", "petrol", "fuel", "minyak & tol" -> return "⛽"
+                "bil", "bills", "utiliti", "bil & utiliti", "elektrik", "air", "internet" -> return "💡"
                 "personal care", "penjagaan diri", "skincare", "rambut", "perfume" -> return "🧴"
                 "barang dapur", "groceries", "runcit" -> return "🛒"
                 "kesihatan", "health", "ubat", "klinik" -> return "💊"
                 "leisure", "santai", "travel", "cuti" -> return "🏖️"
                 "entertainment", "hiburan", "wayang", "game" -> return "🎬"
                 "saja", "shopping", "belanja" -> return "✨"
-                "sedekah", "derma", "infaq" -> return "🤲"
+                "sedekah", "derma", "infaq", "infaq / wakaf" -> return "🤲"
                 "zakat", "wakaf", "zakat / wakaf" -> return "🕌"
-                "keluarga", "parents", "mak ayah" -> return "👨‍👩‍👧"
+                "keluarga", "parents", "mak ayah", "ibu bapa" -> return "👨‍👩‍👧"
                 "moomoo", "moomoo malaysia" -> return "🐂"
-                "asb", "asnb", "asnb ria" -> return "🏦"
-                "tng goinvest", "goinvest", "retireeasy", "global titans" -> return "📈"
+                "asb", "asnb", "asnb ria", "asb / tabung haji" -> return "🏦"
+                "tng goinvest", "goinvest" -> return "📈"
                 "versa emas" -> return "🪙"
                 "versa etf" -> return "📊"
                 "luno", "luno malaysia", "crypto" -> return "₿"
                 "emas", "emas fizikal", "gold" -> return "🥇"
                 "saham", "saham / etf", "etf", "pelaburan" -> return "📊"
-                "simpanan", "saving" -> return "🏦"
-                "rent", "sewa" -> return "🏠"
+                "simpanan", "saving", "simpanan kecemasan" -> return "🏦"
+                "rent", "sewa", "sewa / rumah" -> return "🏠"
             }
-
             when {
                 sub.contains("makan", true) -> return if (isKemahuan) "🍔" else "🍱"
                 sub.contains("minum", true) || sub.contains("kopi", true) -> return if (isKemahuan) "☕" else "🥤"
@@ -151,7 +97,9 @@ object SubcategoryIconResolver {
                 sub.contains("leisure", true) -> return "🏖️"
                 sub.contains("entertain", true) -> return "🎬"
                 sub.contains("saja", true) -> return "✨"
-                sub.contains("sedekah", true) -> return "🤲"
+                sub.contains("sedekah", true) || sub.contains("infaq", true) -> return "🤲"
+                sub.contains("zakat", true) -> return "🕌"
+                sub.contains("ibu", true) || sub.contains("keluarga", true) -> return "👨‍👩‍👧"
                 sub.contains("moomoo", true) -> return "🐂"
                 sub.contains("asb", true) || sub.contains("asnb", true) -> return "🏦"
                 sub.contains("goinvest", true) -> return "📈"
@@ -162,6 +110,8 @@ object SubcategoryIconResolver {
             }
         }
 
+        getCustomCategoryIcon(context, cat)?.let { return it }
+        if (isIncome || cat.equals("Income", ignoreCase = true) || cat.contains("Gaji", ignoreCase = true)) return "💵"
         return when {
             cat.equals("Keperluan", true) || cat.equals("Needs", true) -> "🏠"
             cat.equals("Kemahuan", true) || cat.equals("Wants", true) -> "🛍️"
@@ -195,34 +145,26 @@ fun CategorySubcategoryIconBox(
     isIncome: Boolean = false,
     sizeDp: Int = 44
 ) {
-    val emoji = SubcategoryIconResolver.resolveIcon(category, subcategory, isIncome)
+    val ctx = LocalContext.current
+    val emoji = SubcategoryIconResolver.resolveIcon(category, subcategory, isIncome, ctx)
     val bgTint = SubcategoryIconResolver.resolveBadgeTint(category, isIncome)
     var visible by remember(emoji) { mutableStateOf(false) }
     LaunchedEffect(emoji) { visible = true }
     val popScale by animateFloatAsState(
-        targetValue = if (visible) 1f else 0.78f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
+        targetValue = if (visible) 1f else 0.8f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "iconPop"
     )
 
     Box(
         modifier = Modifier
             .size(sizeDp.dp)
-            .graphicsLayer {
-                scaleX = popScale
-                scaleY = popScale
-            }
+            .graphicsLayer { scaleX = popScale; scaleY = popScale }
             .clip(RoundedCornerShape(14.dp))
             .background(bgTint)
             .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp)),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = emoji,
-            fontSize = (sizeDp * 0.46).sp
-        )
+        Text(text = emoji, fontSize = (sizeDp * 0.46).sp)
     }
 }

@@ -1,4 +1,5 @@
 ﻿package com.duitflow.pro.ui.screens
+import androidx.compose.foundation.gestures.detectDragGestures
 import com.duitflow.pro.ui.components.SubcategoryIconResolver
 
 import android.content.Context
@@ -126,8 +127,8 @@ fun CategoriesScreen(
     val expandedIds = remember { mutableStateMapOf<String, Boolean>() }
 
     var savedOrder by remember { mutableStateOf(CategoryOrderPrefs.loadOrder(context)) }
-    val filteredRaw = remember(categories, selectedType) {
-        categories.filter { it.type == selectedType }
+    val defaultPriority = mapOf("keperluan" to 0, "kemahuan" to 1, "pelaburan" to 2, "akhirat" to 3); val filteredRaw = remember(categories, selectedType) {
+        categories.filter { it.type == selectedType }.sortedBy { defaultPriority[it.name.trim().lowercase()] ?: 99 }
     }
     val orderedList = remember(filteredRaw, savedOrder) {
         val orderMap = savedOrder.withIndex().associate { it.value to it.index }
@@ -260,7 +261,7 @@ enabled = catName.isNotBlank(),
 onClick = {
 onSaveCategory(
 editingCategory?.id ?: "",
-catName.trim(),
+catName.trim().replaceFirstChar { it.uppercase() },
 selectedType,
 catIcon,
 subItems.toList()
@@ -309,7 +310,7 @@ confirmButton = {
 Button(
 enabled = subInput.isNotBlank(),
 onClick = {
-val clean = subInput.trim()
+val clean = subInput.trim().replaceFirstChar { it.uppercase() }.replaceFirstChar { it.uppercase() }
 val updatedSubs = if (editingSubOldName != null) {
 targetCat.subcategories.map { if (it == editingSubOldName) clean else it }
 } else {
@@ -479,7 +480,7 @@ tint = TextMuted,
 modifier = Modifier
 .size(22.dp)
 .pointerInput(cat.id) {
-detectDragGesturesAfterLongPress(
+detectDragGestures(
 onDragStart = {
 draggingIndex = index
 dragOffsetY = 0f
@@ -598,5 +599,8 @@ Text("🗑️ Padam", color = RoseExpense, fontSize = 12.sp, fontWeight = FontWe
 }
 }
 }
+
+
+
 
 
