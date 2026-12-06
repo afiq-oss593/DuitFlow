@@ -1,6 +1,10 @@
 ﻿package com.duitflow.pro.ui.screens
+import android.Manifest
+import android.os.Build
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.ui.graphics.Color
-import android.graphics.BitmapFactory
+import com.duitflow.pro.service.DuitFlowNotificationHelper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -438,13 +442,6 @@ Box(
     contentAlignment = Alignment.Center
 ) {
     Text(text = selectedAvatar.emoji, fontSize = 28.sp)
-                                Text(
-                                    text = if (profileName == "Add your name") "📷" else profileName.take(1).uppercase(),
-                                    fontSize = 22.sp,
-                                    fontWeight = FontWeight.Black,
-                                    color = EmeraldPrimary
-                                )
-                            
                         }
 
                         Column(modifier = Modifier.weight(1f)) {
@@ -741,6 +738,7 @@ private fun PasteJsonImportDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = TextMuted) } }
     )
 }
+
 
 
 

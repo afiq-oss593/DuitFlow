@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CAMERA" />
 
@@ -85,9 +86,12 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_wallets_info" />
         </receiver>
+            <receiver android:name=".service.DuitFlowSummaryReceiver" android:exported="false" />
     </application>
 
 </manifest>
+
+
 
 
 

@@ -87,7 +87,7 @@ val totalIncome = remember(monthTransactions) {
 monthTransactions.filter { it.type == TransactionType.INCOME }.sumOf { it.amount }
 }
 val totalExpense = remember(monthTransactions) {
-monthTransactions.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amount }
+monthTransactions.filter { it.type == TransactionType.EXPENSE && !it.category.equals("Transfer - own", true) }.sumOf { it.amount }
 }
 val visibleTransactions = remember(monthTransactions, selectedDateFilter, searchText) {
 monthTransactions.filter { tx ->
@@ -494,3 +494,4 @@ private fun getNiceCategoryVisual(category: String, subcategory: String, title: 
     return com.duitflow.pro.ui.components.SubcategoryIconResolver.resolveIcon(category, subcategory, isIncome) to
         com.duitflow.pro.ui.components.SubcategoryIconResolver.resolveBadgeTint(category, isIncome)
 }
+

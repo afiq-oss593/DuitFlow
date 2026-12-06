@@ -555,7 +555,7 @@ Text(text = "Bayar $nextTag", color = EmeraldPrimary, fontSize = 10.sp, fontWeig
 }
 }
 Text(
-text = if (tx.type == TransactionType.INCOME) "+${formatMoney(tx.amount, settings.currencySymbol)}" else formatMoney(tx.amount, settings.currencySymbol),
+text = if (tx.category.equals("Transfer - own", true)) "-${formatMoney(tx.amount, settings.currencySymbol)}" else if (tx.type == TransactionType.INCOME) "+${formatMoney(tx.amount, settings.currencySymbol)}" else formatMoney(tx.amount, settings.currencySymbol),
 color = if (tx.type == TransactionType.INCOME) EmeraldPrimary else RoseExpense,
 fontWeight = FontWeight.Bold,
 fontSize = 14.sp
@@ -568,6 +568,7 @@ fontSize = 14.sp
 }
 }
 }
+
 
 
 

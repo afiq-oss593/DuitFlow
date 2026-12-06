@@ -7,6 +7,7 @@ import com.duitflow.pro.DuitFlowApp
 import com.duitflow.pro.data.model.TransactionItem
 import com.duitflow.pro.data.model.TransactionType
 import com.duitflow.pro.ui.components.SubcategoryIconResolver
+import com.duitflow.pro.ui.components.UserProfileStorage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -104,12 +105,21 @@ class DuitFlowNotificationListenerService : NotificationListenerService() {
                 maeAccount ?: allAccounts.firstOrNull()
             }
 
-            repo.saveTransaction(
-                parsed.copy(
-                    accountId = resolvedAccount?.id ?: (rule?.targetAccountId ?: ""),
-                    accountName = resolvedAccount?.name ?: (rule?.targetAccountName ?: "MAE")
-                )
+            val ownerName = UserProfileStorage.getCustomName(applicationContext)?.lowercase(Locale.US).orEmpty()
+            val fullNotifLower = "$title $body".lowercase(Locale.US)
+            val isOwnTransfer = (fullNotifLower.contains("transfer") || fullNotifLower.contains("duitnow") || fullNotifLower.contains("top up") || fullNotifLower.contains("reload")) &&
+                ((ownerName.length >= 3 && fullNotifLower.contains(ownerName)) || fullNotifLower.contains("afiq") || fullNotifLower.contains("own account") || fullNotifLower.contains("to your"))
+
+            val finalTx = parsed.copy(
+                title = if (isOwnTransfer) "Transfer - own" else parsed.title,
+                category = if (isOwnTransfer) "Transfer - own" else parsed.category,
+                subcategory = if (isOwnTransfer) "" else parsed.subcategory,
+                icon = if (isOwnTransfer) "⇄" else parsed.icon,
+                accountId = resolvedAccount?.id ?: (rule?.targetAccountId ?: ""),
+                accountName = resolvedAccount?.name ?: (rule?.targetAccountName ?: "MAE")
             )
+            repo.saveTransaction(finalTx)
+            DuitFlowNotificationHelper.notifyAutoTrackLogged(applicationContext, finalTx.title, finalTx.amount, finalTx.accountName, isOwnTransfer)
         }
     }
 
@@ -150,3 +160,4 @@ class DuitFlowNotificationListenerService : NotificationListenerService() {
         serviceScope.cancel()
     }
 }
+

@@ -58,7 +58,7 @@ R.id.tv_summary_pace_sub,
 if (todayExpense == 0.0) "Tiada belanja hari ini • ≈ ${formatRm(pacePerDay)} / hari"
 else "Belanja hari ini ${formatRm(todayExpense)} • ≈ ${formatRm(pacePerDay)} / hari"
 )
-views.setProgressBar(R.id.pb_summary_budget, 100, progressPct, false)
+
 views.setTextViewText(
 R.id.tv_summary_spent_line,
 "Belanja ${formatRm(monthExpense)} drpd RM ${String.format(Locale.US, "%,.0f", monthlyBudget)} • $daysLeft hari lagi"
@@ -118,17 +118,18 @@ PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 }
 class DuitFlowSummaryWidget : AppWidgetProvider() {
 override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-DuitFlowWidgetUpdater.refreshAll(context)
+appWidgetIds.forEach { id -> appWidgetManager.updateAppWidget(id, RemoteViews(context.packageName, R.layout.widget_duitflow_bar)) }; DuitFlowWidgetUpdater.refreshAll(context)
 }
 }
 class DuitFlowQuickBarWidget : AppWidgetProvider() {
 override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-DuitFlowWidgetUpdater.refreshAll(context)
+appWidgetIds.forEach { id -> appWidgetManager.updateAppWidget(id, RemoteViews(context.packageName, R.layout.widget_duitflow_bar)) }; DuitFlowWidgetUpdater.refreshAll(context)
 }
 }
 class DuitFlowWalletsWidget : AppWidgetProvider() {
 override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-DuitFlowWidgetUpdater.refreshAll(context)
+appWidgetIds.forEach { id -> appWidgetManager.updateAppWidget(id, RemoteViews(context.packageName, R.layout.widget_duitflow_bar)) }; DuitFlowWidgetUpdater.refreshAll(context)
 }
 }
+
 
