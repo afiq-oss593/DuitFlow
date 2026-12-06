@@ -1,4 +1,7 @@
 ﻿package com.duitflow.pro.ui.screens
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import com.duitflow.pro.ui.components.CategorySubcategoryIconBox
 import androidx.compose.foundation.gestures.detectDragGestures
 import com.duitflow.pro.ui.components.SubcategoryIconResolver
 
@@ -450,9 +453,25 @@ contentDescription = null,
 tint = TextSecondary,
 modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = arrowAngle }
 )
-ClayIconBadge(iconKey = cat.icon, categoryName = cat.name, sizeDp = 40)
+val customCatEmo = SubcategoryIconResolver.getCustomCategoryIcon(context, cat.name)
+if (customCatEmo != null) {
+    Box(
+        modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(SubcategoryIconResolver.resolveBadgeTint(cat.name, cat.type == TransactionType.INCOME)),
+        contentAlignment = Alignment.Center
+    ) { Text(customCatEmo, fontSize = 20.sp) }
+} else {
+    val customCatEmo = SubcategoryIconResolver.getCustomCategoryIcon(context, cat.name)
+if (customCatEmo != null) {
+    Box(
+        modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(SubcategoryIconResolver.resolveBadgeTint(cat.name, cat.type == TransactionType.INCOME)),
+        contentAlignment = Alignment.Center
+    ) { Text(customCatEmo, fontSize = 20.sp) }
+} else {
+    ClayIconBadge(iconKey = cat.icon, categoryName = cat.name, sizeDp = 40)
+}
+}
 Column(modifier = Modifier.weight(1f)) {
-Text(cat.name, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+Text(cat.name.replaceFirstChar { it.uppercase() }, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
 if (cat.subcategories.isNotEmpty()) {
 Text("${cat.subcategories.size} sub-kategori", color = TextMuted, fontSize = 11.sp)
 }
@@ -542,16 +561,27 @@ modifier = Modifier
 verticalAlignment = Alignment.CenterVertically,
 horizontalArrangement = Arrangement.SpaceBetween
 ) {
-Text(
-text = subName,
-color = TextPrimary,
-fontSize = 13.sp,
-fontWeight = FontWeight.Medium,
-modifier = Modifier.weight(1f).clickable {
-editingSubOldName = subName
-quickSubTargetCat = cat
+Row(
+    modifier = Modifier.weight(1f).clickable {
+        editingSubOldName = subName
+        quickSubTargetCat = cat
+    },
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(10.dp)
+) {
+    CategorySubcategoryIconBox(
+        category = cat.name,
+        subcategory = subName,
+        isIncome = cat.type == TransactionType.INCOME,
+        sizeDp = 30
+    )
+    Text(
+        text = subName.replaceFirstChar { it.uppercase() },
+        color = TextPrimary,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Medium
+    )
 }
-)
 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
 Text(
 text = "✎",
@@ -599,6 +629,8 @@ Text("🗑️ Padam", color = RoseExpense, fontSize = 12.sp, fontWeight = FontWe
 }
 }
 }
+
+
 
 
 

@@ -1,4 +1,5 @@
 ﻿package com.duitflow.pro.ui.screens
+import androidx.compose.ui.graphics.Color
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -373,41 +374,77 @@ verticalArrangement = Arrangement.spacedBy(12.dp)
                         horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         val profCtx = LocalContext.current
-                        var customAvatarPath by remember { mutableStateOf(UserProfileStorage.getCustomAvatarPath(profCtx)) }
-                        val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-                            if (uri != null) {
-                                val saved = UserProfileStorage.saveAvatarFromUri(profCtx, uri)
-                                if (saved != null) customAvatarPath = saved
+var selectedAvatar by remember { mutableStateOf(UserProfileStorage.getSelectedAvatar(profCtx)) }
+var showAvatarPicker by remember { mutableStateOf(false) }
+
+if (showAvatarPicker) {
+    AlertDialog(
+        onDismissRequest = { showAvatarPicker = false },
+        containerColor = SurfaceDark,
+        shape = RoundedCornerShape(22.dp),
+        title = { Text("Pilih Avatar Kucing", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                UserProfileStorage.builtInAvatars.chunked(4).forEach { rowAvatars ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        rowAvatars.forEach { av ->
+                            val isSel = av.id == selectedAvatar.id
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(if (isSel) EmeraldSoft else SurfaceElevated)
+                                    .border(1.5.dp, if (isSel) EmeraldPrimary else BorderSubtle, RoundedCornerShape(14.dp))
+                                    .clickable {
+                                        UserProfileStorage.setSelectedAvatarId(profCtx, av.id)
+                                        selectedAvatar = av
+                                        showAvatarPicker = false
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 8.dp)
+                            ) {
+                                Text(av.emoji, fontSize = 26.sp)
+                                Text(av.label, color = if (isSel) EmeraldPrimary else TextMuted, fontSize = 9.sp, maxLines = 1)
                             }
                         }
-                        LaunchedEffect(sessionStatus, userEmail) {
-                            val savedName = UserProfileStorage.getCustomName(profCtx)
-                            if (!savedName.isNullOrBlank()) {
-                                profileName = savedName
-                            } else if (!userEmail.isNullOrBlank() && (profileName == "Add your name" || profileName.isBlank())) {
-                                profileName = userEmail.substringBefore("@").replaceFirstChar { it.uppercase() }
-                            }
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(58.dp)
-                                .clip(androidx.compose.foundation.shape.CircleShape)
-                                .background(EmeraldSoft)
-                                .border(2.dp, EmeraldPrimary.copy(alpha = 0.6f), androidx.compose.foundation.shape.CircleShape)
-                                .clickable { avatarPicker.launch("image/*") },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            val bmp = remember(customAvatarPath) { customAvatarPath?.let { BitmapFactory.decodeFile(it)?.asImageBitmap() } }
-                            if (bmp != null) {
-                                Image(bitmap = bmp, contentDescription = "Profile Photo", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                            } else {
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { showAvatarPicker = false }) { Text("Tutup", color = TextMuted) }
+        }
+    )
+}
+
+LaunchedEffect(sessionStatus, userEmail) {
+    val savedName = UserProfileStorage.getCustomName(profCtx)
+    if (!savedName.isNullOrBlank()) {
+        profileName = savedName
+    } else if (!userEmail.isNullOrBlank() && (profileName == "Add your name" || profileName.isBlank())) {
+        profileName = userEmail.substringBefore("@").replaceFirstChar { it.uppercase() }
+    }
+}
+
+Box(
+    modifier = Modifier
+        .size(58.dp)
+        .clip(androidx.compose.foundation.shape.CircleShape)
+        .background(Color(selectedAvatar.bgHex))
+        .border(2.dp, EmeraldPrimary.copy(alpha = 0.7f), androidx.compose.foundation.shape.CircleShape)
+        .clickable { showAvatarPicker = true },
+    contentAlignment = Alignment.Center
+) {
+    Text(text = selectedAvatar.emoji, fontSize = 28.sp)
                                 Text(
                                     text = if (profileName == "Add your name") "📷" else profileName.take(1).uppercase(),
                                     fontSize = 22.sp,
                                     fontWeight = FontWeight.Black,
                                     color = EmeraldPrimary
                                 )
-                            }
+                            
                         }
 
                         Column(modifier = Modifier.weight(1f)) {
@@ -704,6 +741,9 @@ private fun PasteJsonImportDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = TextMuted) } }
     )
 }
+
+
+
 
 
 

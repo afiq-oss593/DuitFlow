@@ -1,19 +1,34 @@
 ﻿package com.duitflow.pro.ui.components
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Matrix
-import android.media.ExifInterface
-import android.net.Uri
 import io.github.jan.supabase.auth.user.UserInfo
-import java.io.File
-import java.io.FileOutputStream
+
+data class BuiltInUserAvatar(
+    val id: String,
+    val emoji: String,
+    val label: String,
+    val bgHex: Long
+)
 
 object UserProfileStorage {
     private const val PREFS = "duitflow_user_profile"
     private const val KEY_CUSTOM_NAME = "custom_display_name"
-    private const val KEY_CUSTOM_AVATAR_PATH = "custom_avatar_path"
+    private const val KEY_AVATAR_ID = "selected_builtin_avatar_id"
+
+    val builtInAvatars = listOf(
+        BuiltInUserAvatar("cat_oyen", "🐱", "Oyen", 0xFF3B2618),
+        BuiltInUserAvatar("cat_putih", "🐈", "Si Putih", 0xFF1E293B),
+        BuiltInUserAvatar("cat_hitam", "🐈‍⬛", "Hitam", 0xFF141B29),
+        BuiltInUserAvatar("cat_ceria", "😺", "Ceria", 0xFF133B2E),
+        BuiltInUserAvatar("cat_senyum", "😸", "Senyum", 0xFF172B4D),
+        BuiltInUserAvatar("cat_sayang", "😻", "Sayang", 0xFF331B3F),
+        BuiltInUserAvatar("cat_boss", "😼", "Boss", 0xFF3D3212),
+        BuiltInUserAvatar("cat_manja", "😽", "Manja", 0xFF2A1E36),
+        BuiltInUserAvatar("cat_kejut", "🙀", "Terkejut", 0xFF172B3A),
+        BuiltInUserAvatar("cat_sedih", "😿", "Sedih", 0xFF1B2438),
+        BuiltInUserAvatar("cat_garang", "😾", "Garang", 0xFF3B1A22),
+        BuiltInUserAvatar("cat_tiger", "🐯", "Harimau", 0xFF3D2A12)
+    )
 
     fun getCustomName(context: Context): String? =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_CUSTOM_NAME, null)?.takeIf { it.isNotBlank() }
@@ -22,51 +37,16 @@ object UserProfileStorage {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_CUSTOM_NAME, name.trim()).apply()
     }
 
-    fun getCustomAvatarPath(context: Context): String? =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_CUSTOM_AVATAR_PATH, null)?.takeIf { File(it).exists() }
+    fun getSelectedAvatarId(context: Context): String =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_AVATAR_ID, "cat_oyen") ?: "cat_oyen"
 
-    fun saveAvatarFromUri(context: Context, uri: Uri): String? {
-        return runCatching {
-            val dir = File(context.filesDir, "profile_avatar").apply { mkdirs() }
-            val outFile = File(dir, "avatar_user.jpg")
-
-            val orientation = context.contentResolver.openInputStream(uri)?.use { exifStream ->
-                ExifInterface(exifStream).getAttributeInt(
-                    ExifInterface.TAG_ORIENTATION,
-                    ExifInterface.ORIENTATION_NORMAL
-                )
-            } ?: ExifInterface.ORIENTATION_NORMAL
-
-            val rawBmp = context.contentResolver.openInputStream(uri)?.use { input ->
-                BitmapFactory.decodeStream(input)
-            } ?: return null
-
-            val degrees = when (orientation) {
-                ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-                ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-                ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-                else -> 0f
-            }
-
-            val finalBmp = if (degrees != 0f) {
-                val matrix = Matrix().apply { postRotate(degrees) }
-                Bitmap.createBitmap(rawBmp, 0, 0, rawBmp.width, rawBmp.height, matrix, true).also {
-                    if (it != rawBmp) rawBmp.recycle()
-                }
-            } else {
-                rawBmp
-            }
-
-            FileOutputStream(outFile).use { out ->
-                finalBmp.compress(Bitmap.CompressFormat.JPEG, 90, out)
-            }
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_CUSTOM_AVATAR_PATH, outFile.absolutePath).apply()
-            outFile.absolutePath
-        }.getOrNull()
+    fun setSelectedAvatarId(context: Context, id: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_AVATAR_ID, id).apply()
     }
 
-    fun clearCustomAvatar(context: Context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_CUSTOM_AVATAR_PATH).apply()
+    fun getSelectedAvatar(context: Context): BuiltInUserAvatar {
+        val id = getSelectedAvatarId(context)
+        return builtInAvatars.firstOrNull { it.id == id } ?: builtInAvatars.first()
     }
 
     fun resolveDisplayName(context: Context, user: UserInfo?): String {

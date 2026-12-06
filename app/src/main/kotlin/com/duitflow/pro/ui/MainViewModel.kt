@@ -93,7 +93,7 @@ class MainViewModel(private val repo: DuitFlowRepository) : ViewModel() {
                 Triple("MAE", AccountType.CASH, "#F59E0B"),
                 Triple("Touch 'n Go eWallet", AccountType.CASH, "#2563EB"),
                 Triple("ShopeePay", AccountType.CASH, "#EA580C"),
-                Triple("Samsung Pay", AccountType.CASH, "#1D4ED8")
+
             ).forEach { (wName, wType, wHex) ->
                 if (curAccs.none { it.name.equals(wName, ignoreCase = true) }) {
                     repo.saveAccount(Account(id = "", name = wName, type = wType, balance = 0.0, colorHex = wHex))
@@ -390,6 +390,7 @@ class MainViewModel(private val repo: DuitFlowRepository) : ViewModel() {
         }
     }
 }
+
 
 
 

@@ -5,12 +5,16 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import com.duitflow.pro.DuitFlowApp
 import com.duitflow.pro.data.model.TransactionItem
+import com.duitflow.pro.data.model.TransactionType
+import com.duitflow.pro.ui.components.SubcategoryIconResolver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -18,6 +22,7 @@ class DuitFlowNotificationListenerService : NotificationListenerService() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val recentHashes = ConcurrentHashMap<String, Long>()
+    private val recentAmountDedupe = ConcurrentHashMap<String, Long>()
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         sbn ?: return
@@ -35,7 +40,6 @@ class DuitFlowNotificationListenerService : NotificationListenerService() {
 
         if (title.isBlank() && body.isBlank()) return
 
-        // Deduplicate rapid re-posts of the same notification within 15 seconds
         val nowMs = System.currentTimeMillis()
         val fingerprint = "${sbn.packageName}|$title|$body"
         val prevMs = recentHashes[fingerprint]
@@ -47,75 +51,102 @@ class DuitFlowNotificationListenerService : NotificationListenerService() {
 
         val app = applicationContext as? DuitFlowApp ?: return
         val repo = app.container.repository
+        val pkgLower = sbn.packageName.lowercase(Locale.US)
+        val isSamsungPayPkg = pkgLower.contains("spay") || pkgLower.contains("samsungpay") || pkgLower.contains("samsung.android.wallet")
 
         serviceScope.launch {
-            val rule = repo.getEnabledAutoTrackRule(sbn.packageName) ?: return@launch
-            val parsed = NotificationPaymentParser.parse(
-                appName = rule.appName,
+            val rule = repo.getEnabledAutoTrackRule(sbn.packageName)
+            if (rule == null && !isSamsungPayPkg) return@launch
+
+            val effectiveAppName = when {
+                isSamsungPayPkg -> "Samsung Pay"
+                rule != null -> rule.appName
+                else -> sbn.packageName
+            }
+
+            val parsed: TransactionItem? = NotificationPaymentParser.parse(
+                appName = effectiveAppName,
                 packageName = sbn.packageName,
                 title = title,
                 body = body
-            ) ?: return@launch
-
-            val account = repo.resolveAutoTrackAccount(rule.targetAccountId)
-            repo.saveTransaction(
+            )?.let { p ->
                 TransactionItem(
                     id = UUID.randomUUID().toString(),
-                    title = parsed.title,
-                    amount = parsed.amount,
-                    type = parsed.type,
-                    category = parsed.category,
-                    subcategory = parsed.subcategory,
-                    accountId = account?.id ?: rule.targetAccountId,
-                    accountName = account?.name ?: rule.targetAccountName,
+                    title = p.title,
+                    amount = p.amount,
+                    type = p.type,
+                    category = p.category,
+                    subcategory = p.subcategory,
+                    accountId = "",
+                    accountName = effectiveAppName,
                     date = LocalDate.now().toString(),
-                    icon = parsed.icon
+                    icon = p.icon
+                )
+            } ?: if (isSamsungPayPkg) parseSamsungPayFallback(title, body) else null
+
+            parsed ?: return@launch
+
+            val amtKey = "${parsed.type.name}|${String.format(Locale.US, "%.2f", parsed.amount)}"
+            val lastSameAmtMs = recentAmountDedupe[amtKey]
+            if (lastSameAmtMs != null && (nowMs - lastSameAmtMs) < 60_000L) return@launch
+            recentAmountDedupe[amtKey] = nowMs
+            if (recentAmountDedupe.size > 100) {
+                recentAmountDedupe.entries.removeIf { (nowMs - it.value) > 120_000L }
+            }
+
+            val allAccounts = runCatching { repo.accounts.first() }.getOrDefault(emptyList())
+            val maeAccount = allAccounts.firstOrNull { it.name.equals("MAE", ignoreCase = true) }
+            val resolvedAccount = if (isSamsungPayPkg && maeAccount != null) {
+                maeAccount
+            } else if (rule != null) {
+                repo.resolveAutoTrackAccount(rule.targetAccountId)
+            } else {
+                maeAccount ?: allAccounts.firstOrNull()
+            }
+
+            repo.saveTransaction(
+                parsed.copy(
+                    accountId = resolvedAccount?.id ?: (rule?.targetAccountId ?: ""),
+                    accountName = resolvedAccount?.name ?: (rule?.targetAccountName ?: "MAE")
                 )
             )
         }
     }
 
+    private fun parseSamsungPayFallback(title: String, body: String): TransactionItem? {
+        val full = "$title $body".trim()
+        val lower = full.lowercase(Locale.US)
+        val ignored = listOf("otp", "tac", "verification", "promo", "cashback", "points", "reward", "failed", "declined", "unsuccessful")
+        if (ignored.any { lower.contains(it) }) return null
+
+        val amtRegex = Regex("""(?:RM|MYR)\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)""", RegexOption.IGNORE_CASE)
+        val match = amtRegex.find(full) ?: return null
+        val amount = match.groupValues[1].replace(",", "").toDoubleOrNull() ?: return null
+        if (amount <= 0.0) return null
+
+        val merchant = title
+            .replace(amtRegex, "")
+            .replace("Samsung Pay", "", ignoreCase = true)
+            .replace("Samsung Wallet", "", ignoreCase = true)
+            .trim(' ', '-', ':', '|', '•')
+            .ifBlank { "Samsung Pay (MAE)" }
+
+        return TransactionItem(
+            id = UUID.randomUUID().toString(),
+            title = merchant,
+            amount = amount,
+            type = TransactionType.EXPENSE,
+            category = "Keperluan",
+            subcategory = "",
+            accountId = "",
+            accountName = "MAE",
+            date = LocalDate.now().toString(),
+            icon = SubcategoryIconResolver.resolveIcon("Keperluan", "", false)
+        )
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         serviceScope.cancel()
-    }
-}
-
-
-private fun resolveSmartWalletName(pkg: String, fullText: String, fallbackName: String): String {
-    val p = pkg.lowercase()
-    val t = fullText.lowercase()
-    return when {
-        p.contains("spay") || p.contains("samsungpay") || t.contains("samsung pay") || t.contains("samsung wallet") -> "Samsung Pay"
-        p.contains("walletnfcrel") || t.contains("google wallet") || t.contains("google pay") -> "Google Wallet"
-        p.contains("tng") || t.contains("touch 'n go") || t.contains("tng ewallet") || t.contains("tng digital") -> "Touch 'n Go eWallet"
-        p.contains("shopee") || t.contains("shopeepay") || t.contains("spaylater") -> "ShopeePay"
-        p.contains("maybank") || t.contains("mae") -> "MAE"
-        t.contains("maybank2u") || t.contains("maybank") -> "Maybank2u"
-        p.contains("cimb") || t.contains("cimb octo") || t.contains("cimb") -> "CIMB Bank / OCTO"
-        p.contains("grab") || t.contains("grabpay") -> "GrabPay"
-        p.contains("myboost") || t.contains("boost ewallet") || t.contains("boost pay") -> "Boost eWallet"
-        p.contains("bigpay") || t.contains("bigpay") -> "BigPay"
-        p.contains("setel") || t.contains("setel") -> "Setel"
-        p.contains("gxbank") || t.contains("gxbank") -> "GXBank"
-        p.contains("aeon") || t.contains("aeon bank") || t.contains("aeon wallet") || t.contains("aeon credit") -> "AEON Bank"
-        p.contains("publicbank") || t.contains("public bank") || t.contains("mypb") -> "Public Bank"
-        p.contains("rhb") || t.contains("rhb") -> "RHB Bank"
-        p.contains("hongleong") || t.contains("hong leong") || t.contains("hlb") -> "Hong Leong Bank"
-        p.contains("ambank") || t.contains("ambank") || t.contains("amonline") -> "AmBank"
-        p.contains("bankislam") || t.contains("bank islam") || t.contains("bimb") -> "Bank Islam"
-        p.contains("bankrakyat") || t.contains("bank rakyat") || t.contains("irakyat") -> "Bank Rakyat"
-        p.contains("bsn") || t.contains("mybsn") || t.contains("bsn") -> "BSN"
-        p.contains("affin") || t.contains("affin") -> "Affin Bank"
-        p.contains("alliance") || t.contains("alliance") -> "Alliance Bank"
-        p.contains("muamalat") || t.contains("muamalat") -> "Bank Muamalat"
-        p.contains("agrobank") || t.contains("agrobank") -> "Agrobank"
-        p.contains("uob") || t.contains("uob") -> "UOB Malaysia"
-        p.contains("ocbc") || t.contains("ocbc") -> "OCBC Bank"
-        p.contains("hsbc") || t.contains("hsbc") -> "HSBC Malaysia"
-        p.contains("scb") || t.contains("standard chartered") -> "Standard Chartered"
-        p.contains("atome") || t.contains("atome") -> "Atome"
-        p.contains("transferwise") || t.contains("wise") -> "Wise"
-        else -> fallbackName
     }
 }
