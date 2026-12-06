@@ -444,7 +444,6 @@ Text(formatMoney(net, settings.currencySymbol), color = if (net >= 0) TextPrimar
 }
 }
 // Senarai Penuh Transaksi (Boleh Ketik Edit, + Log 2/3, & Padam)
-}
 if (typeFilter != "INSTALLMENT") {
 if (filteredTransactions.isEmpty()) {
 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -456,7 +455,7 @@ subtitle = "Cuba tukar penapis di atas atau tekan + Add untuk rekod transaksi ba
 }
 } else {
 LazyColumn(
-modifier = Modifier.fillMaxSize(),
+modifier = Modifier.weight(1f),
 contentPadding = PaddingValues(bottom = 84.dp),
 verticalArrangement = Arrangement.spacedBy(8.dp)
 ) {
@@ -586,6 +585,11 @@ fontSize = 14.sp
 
 
 
+
+
+
+
+}
 
 
 
