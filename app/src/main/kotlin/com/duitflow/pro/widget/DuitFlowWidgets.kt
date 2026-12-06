@@ -1,5 +1,4 @@
 ﻿package com.duitflow.pro.widget
-
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -7,10 +6,10 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
-import androidx.room.Room
 import com.duitflow.pro.MainActivity
 import com.duitflow.pro.R
 import com.duitflow.pro.data.local.DuitFlowDatabase
+import com.duitflow.pro.data.local.SettingsDataStore
 import com.duitflow.pro.data.local.TransactionEntity
 import com.duitflow.pro.data.model.TransactionType
 import com.duitflow.pro.ui.components.SubcategoryIconResolver
@@ -19,67 +18,68 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.YearMonth
 import java.util.Locale
-
 object DuitFlowWidgetUpdater {
-    const val EXTRA_OPEN_ADD_TX = "OPEN_ADD_TX"
-
-    fun refreshAll(context: Context) {
-        val appContext = context.applicationContext
-        CoroutineScope(Dispatchers.IO).launch {
-            runCatching {
-                val db = DuitFlowDatabase.create(appContext)
-
-                val accounts = db.accountDao().observeAll().first()
-                val allTxs = db.transactionDao().observeAll().first().filter { !it.isDeleted }
-                db.close()
-
-                val todayStr = LocalDate.now().toString()
-                val todayExpense = allTxs
-                    .filter { it.date == todayStr && it.type == TransactionType.EXPENSE.name }
-                    .sumOf { it.amount }
-                val totalBalance = accounts.sumOf { it.balance }
-                val recentTxs = allTxs
-                    .sortedWith(compareByDescending<TransactionEntity> { it.date }.thenByDescending { it.updatedAt })
-                    .take(2)
-
-                val manager = AppWidgetManager.getInstance(appContext)
-
-                // 1. Widget Summary (4x2)
-                val summaryIds = manager.getAppWidgetIds(ComponentName(appContext, DuitFlowSummaryWidget::class.java))
-                if (summaryIds.isNotEmpty()) {
-                    val views = RemoteViews(appContext.packageName, R.layout.widget_duitflow_summary)
-                    views.setTextViewText(R.id.tv_summary_today_expense, formatRm(todayExpense))
-                    views.setTextViewText(R.id.tv_summary_total_balance, formatRm(totalBalance))
-
-                    if (recentTxs.isNotEmpty()) {
-                        val t1 = recentTxs[0]
-                        val e1 = SubcategoryIconResolver.resolveIcon(t1.category, t1.subcategory, t1.type == TransactionType.INCOME.name)
-val sign1 = if (t1.type == TransactionType.INCOME.name) "+" else "-"
-views.setTextViewText(R.id.tv_summary_tx1, "  ()")
+const val EXTRA_OPEN_ADD_TX = "OPEN_ADD_TX"
+const val EXTRA_INITIAL_TX_TYPE = "INITIAL_TX_TYPE"
+fun refreshAll(context: Context) {
+val appContext = context.applicationContext
+CoroutineScope(Dispatchers.IO).launch {
+runCatching {
+val db = DuitFlowDatabase.create(appContext)
+val settings = SettingsDataStore(appContext).settingsFlow.first()
+val accounts = db.accountDao().observeAll().first()
+val allTxs = db.transactionDao().observeAll().first().filter { !it.isDeleted }
+val today = LocalDate.now()
+val ym = YearMonth.from(today)
+val todayStr = today.toString()
+val monthPrefix = ym.toString()
+val todayExpense = allTxs.filter { it.date == todayStr && it.type == TransactionType.EXPENSE.name }.sumOf { it.amount }
+val monthExpense = allTxs.filter { it.date.startsWith(monthPrefix) && it.type == TransactionType.EXPENSE.name }.sumOf { it.amount }
+val totalBalance = accounts.sumOf { it.balance }
+val daysLeft = (ym.lengthOfMonth() - today.dayOfMonth + 1).coerceAtLeast(1)
+val dailyLimit = if (settings.dailyLimit > 0.0) settings.dailyLimit else 60.0
+val monthlyBudget = dailyLimit * ym.lengthOfMonth()
+val leftToday = (dailyLimit - todayExpense).coerceAtLeast(0.0)
+val leftMonth = (monthlyBudget - monthExpense).coerceAtLeast(0.0)
+val pacePerDay = leftMonth / daysLeft
+val progressPct = if (monthlyBudget > 0.0) ((monthExpense / monthlyBudget) * 100.0).toInt().coerceIn(0, 100) else 0
+val latestTx = allTxs.lastOrNull()
+val manager = AppWidgetManager.getInstance(appContext)
+// 1. Widget Summary Pace (4x2)
+val summaryIds = manager.getAppWidgetIds(ComponentName(appContext, DuitFlowSummaryWidget::class.java))
+if (summaryIds.isNotEmpty()) {
+val views = RemoteViews(appContext.packageName, R.layout.widget_duitflow_summary)
+views.setTextViewText(R.id.tv_summary_left_today, formatRm(leftToday))
+views.setTextViewText(R.id.tv_summary_left_month, "RM " + String.format(Locale.US, "%,.0f", leftMonth))
+views.setTextViewText(
+R.id.tv_summary_pace_sub,
+if (todayExpense == 0.0) "Tiada belanja hari ini • ≈ ${formatRm(pacePerDay)} / hari"
+else "Belanja hari ini ${formatRm(todayExpense)} • ≈ ${formatRm(pacePerDay)} / hari"
+)
+views.setProgressBar(R.id.pb_summary_budget, 100, progressPct, false)
+views.setTextViewText(
+R.id.tv_summary_spent_line,
+"Belanja ${formatRm(monthExpense)} drpd RM ${String.format(Locale.US, "%,.0f", monthlyBudget)} • $daysLeft hari lagi"
+)
+if (latestTx != null) {
+val emo = SubcategoryIconResolver.resolveIcon(latestTx.category, latestTx.subcategory, latestTx.type == TransactionType.INCOME.name)
+val sign = if (latestTx.type == TransactionType.INCOME.name) "+" else "-"
+views.setTextViewText(R.id.tv_summary_tx1, "$emo ${latestTx.title} ($sign${formatRm(latestTx.amount)})")
 } else {
-views.setTextViewText(R.id.tv_summary_tx1, "🧾 Tiada transaksi direkodkan lagi")
+views.setTextViewText(R.id.tv_summary_tx1, "🧾 Tiada transaksi terkini • Ketik + Log")
 }
-if (recentTxs.size >= 2) {
-val t2 = recentTxs[1]
-val e2 = SubcategoryIconResolver.resolveIcon(t2.category, t2.subcategory, t2.type == TransactionType.INCOME.name)
-val sign2 = if (t2.type == TransactionType.INCOME.name) "+" else "-"
-views.setTextViewText(R.id.tv_summary_tx2, "  ()")
-} else {
-views.setTextViewText(R.id.tv_summary_tx2, "Ketik + Log untuk rekod pantas")
-}
-views.setOnClickPendingIntent(R.id.widget_root_summary, buildOpenAppIntent(appContext, false, 101))
-views.setOnClickPendingIntent(R.id.btn_summary_quick_add, buildOpenAppIntent(appContext, true, 102))
+views.setOnClickPendingIntent(R.id.widget_root_summary, buildOpenAppIntent(appContext, false, null, 101))
+views.setOnClickPendingIntent(R.id.btn_summary_quick_add, buildOpenAppIntent(appContext, true, "EXPENSE", 102))
 manager.updateAppWidget(summaryIds, views)
 }
-// 2. Widget Quick Bar (4x1)
+// 2. Widget Quick Income ↑ & Expense ↓ (2x1)
 val barIds = manager.getAppWidgetIds(ComponentName(appContext, DuitFlowQuickBarWidget::class.java))
 if (barIds.isNotEmpty()) {
 val views = RemoteViews(appContext.packageName, R.layout.widget_duitflow_bar)
-views.setTextViewText(R.id.tv_bar_today_expense, formatRm(todayExpense))
-views.setTextViewText(R.id.tv_bar_total_balance, formatRm(totalBalance))
-views.setOnClickPendingIntent(R.id.widget_root_bar, buildOpenAppIntent(appContext, false, 201))
-views.setOnClickPendingIntent(R.id.btn_bar_quick_add, buildOpenAppIntent(appContext, true, 202))
+views.setOnClickPendingIntent(R.id.btn_bar_quick_income, buildOpenAppIntent(appContext, true, "INCOME", 201))
+views.setOnClickPendingIntent(R.id.btn_bar_quick_expense, buildOpenAppIntent(appContext, true, "EXPENSE", 202))
 manager.updateAppWidget(barIds, views)
 }
 // 3. Widget Multi-Wallets (4x2)
@@ -94,20 +94,19 @@ val acc = top4.getOrNull(i)
 views.setTextViewText(nameIds[i], acc?.name ?: "Dompet ${i + 1}")
 views.setTextViewText(balIds[i], formatRm(acc?.balance ?: 0.0))
 }
-views.setOnClickPendingIntent(R.id.widget_root_wallets, buildOpenAppIntent(appContext, false, 301))
-views.setOnClickPendingIntent(R.id.btn_wallets_quick_add, buildOpenAppIntent(appContext, true, 302))
+views.setOnClickPendingIntent(R.id.widget_root_wallets, buildOpenAppIntent(appContext, false, null, 301))
+views.setOnClickPendingIntent(R.id.btn_wallets_quick_add, buildOpenAppIntent(appContext, true, "EXPENSE", 302))
 manager.updateAppWidget(walletIds, views)
 }
 }
 }
 }
-private fun formatRm(amount: Double): String {
-return "RM " + String.format(Locale.US, "%,.2f", amount)
-}
-private fun buildOpenAppIntent(context: Context, openAddTx: Boolean, reqCode: Int): PendingIntent {
+private fun formatRm(amount: Double): String = "RM " + String.format(Locale.US, "%,.2f", amount)
+private fun buildOpenAppIntent(context: Context, openAddTx: Boolean, txType: String?, reqCode: Int): PendingIntent {
 val intent = Intent(context, MainActivity::class.java).apply {
 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
 putExtra(EXTRA_OPEN_ADD_TX, openAddTx)
+if (txType != null) putExtra(EXTRA_INITIAL_TX_TYPE, txType)
 }
 return PendingIntent.getActivity(
 context,
@@ -132,11 +131,4 @@ override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appW
 DuitFlowWidgetUpdater.refreshAll(context)
 }
 }
-
-
-
-
-
-
-
 
