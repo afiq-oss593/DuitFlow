@@ -261,7 +261,6 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showLangPopup = false },
             containerColor = SurfaceDark,
-            title = { Text("Language / Bahasa", color = TextPrimary, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Bahasa Melayu", "English").forEach { lang ->
@@ -575,18 +574,6 @@ Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = TextMuted)
 }
 }
 item {
-DuitCard(onClick = { showLangPopup = true }, modifier = Modifier.fillMaxWidth()) {
-Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-Text("🌐", fontSize = 22.sp)
-Column {
-Text("Language / Bahasa", color = TextPrimary, fontWeight = FontWeight.Bold)
-Text(selectedLang, color = EmeraldPrimary, style = MaterialTheme.typography.bodySmall)
-}
-}
-Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = TextMuted)
-}
-}
 }
 item {
 DuitCard(onClick = { showCurrencyPopup = true }, modifier = Modifier.fillMaxWidth()) {

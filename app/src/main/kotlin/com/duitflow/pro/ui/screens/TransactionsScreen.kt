@@ -389,7 +389,7 @@ if (typeFilter == "INSTALLMENT") {
                 ) {
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         CategorySubcategoryIconBox(category = planTx.category, subcategory = planTx.subcategory, isIncome = false, sizeDp = 44)
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(cleanPlanTitle, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text("Next $nextDateFormatted • ${formatMoney(planTx.amount, settings.currencySymbol)}", color = TextSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
@@ -444,8 +444,10 @@ Text(formatMoney(net, settings.currencySymbol), color = if (net >= 0) TextPrimar
 }
 }
 // Senarai Penuh Transaksi (Boleh Ketik Edit, + Log 2/3, & Padam)
+}
+if (typeFilter != "INSTALLMENT") {
 if (filteredTransactions.isEmpty()) {
-Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
 EmptyStateCard(
 icon = Icons.Rounded.ReceiptLong,
 title = "Tiada transaksi ditemui",
@@ -454,7 +456,7 @@ subtitle = "Cuba tukar penapis di atas atau tekan + Add untuk rekod transaksi ba
 }
 } else {
 LazyColumn(
-modifier = Modifier.weight(1f),
+modifier = Modifier.fillMaxSize(),
 contentPadding = PaddingValues(bottom = 84.dp),
 verticalArrangement = Arrangement.spacedBy(8.dp)
 ) {
@@ -475,7 +477,7 @@ CategorySubcategoryIconBox(
     isIncome = tx.type == TransactionType.INCOME,
     sizeDp = 44
 )
-Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
 Text(
 text = cleanTitle,
 color = TextPrimary,
@@ -566,6 +568,11 @@ fontSize = 14.sp
 }
 }
 }
+
+
+
+
+
 
 
 
