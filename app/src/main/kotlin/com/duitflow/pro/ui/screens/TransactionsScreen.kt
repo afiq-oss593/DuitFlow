@@ -477,7 +477,7 @@ CategorySubcategoryIconBox(
     isIncome = tx.type == TransactionType.INCOME,
     sizeDp = 44
 )
-Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
 Text(
 text = cleanTitle,
 color = TextPrimary,
@@ -568,6 +568,9 @@ fontSize = 14.sp
 }
 }
 }
+
+
+
 
 
 
