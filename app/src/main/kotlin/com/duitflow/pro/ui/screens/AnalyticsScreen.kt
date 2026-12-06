@@ -1,7 +1,15 @@
 ﻿package com.duitflow.pro.ui.screens
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -16,8 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CalendarViewWeek
-import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.PieChart
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,6 +36,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +50,7 @@ import com.duitflow.pro.data.model.TransactionType
 import com.duitflow.pro.data.model.UserSettings
 import com.duitflow.pro.data.model.WeekStart
 import com.duitflow.pro.ui.AnalyticsPeriod
+import com.duitflow.pro.ui.components.AccountLogoWithCustom
 import com.duitflow.pro.ui.components.CategorySubcategoryIconBox
 import com.duitflow.pro.ui.components.DuitCard
 import com.duitflow.pro.ui.components.EmptyStateCard
@@ -54,7 +63,9 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 private data class ChartBarPoint(
     val label: String,
@@ -79,18 +90,64 @@ fun AnalyticsScreen(
     var selectedBarIndex by remember(period, periodOffset, selectedMonth, settings.weekStart) { mutableIntStateOf(-1) }
     var drillDownCategory by remember { mutableStateOf<String?>(null) }
 
-    val (periodTransactions, barPoints, periodRangeLabel) = remember(period, periodOffset, selectedMonth, transactions, settings.weekStart) {
-        val expenses = transactions.filter {
+    val expenses = remember(transactions) {
+        transactions.filter {
             it.type == TransactionType.EXPENSE && !it.category.equals("Transfer - own", ignoreCase = true)
         }
+    }
+    val firstDow = if (settings.weekStart == WeekStart.SUN) DayOfWeek.SUNDAY else DayOfWeek.MONDAY
+
+    val periodTransactions = remember(period, periodOffset, selectedMonth, expenses, firstDow) {
         when (period) {
             AnalyticsPeriod.DAY -> {
                 val targetDay = today.plusDays(periodOffset.toLong())
-                val days = (6 downTo 0).map { targetDay.minusDays(it.toLong()) }
-                val filtered = expenses.filter { tx ->
-                    runCatching { LocalDate.parse(tx.date) == targetDay }.getOrDefault(false)
-                }
-                val bars = days.map { d ->
+                expenses.filter { it.date == targetDay.toString() }
+            }
+            AnalyticsPeriod.WEEK -> {
+                val baseStart = today.with(TemporalAdjusters.previousOrSame(firstDow)).plusWeeks(periodOffset.toLong())
+                val weekSet = (0L..6L).map { baseStart.plusDays(it).toString() }.toSet()
+                expenses.filter { it.date in weekSet }
+            }
+            AnalyticsPeriod.MONTH -> {
+                val targetYm = selectedMonth.plusMonths(periodOffset.toLong())
+                expenses.filter { tx -> runCatching { YearMonth.from(LocalDate.parse(tx.date)) == targetYm }.getOrDefault(false) }
+            }
+            AnalyticsPeriod.YEAR -> {
+                val targetYear = selectedMonth.year + periodOffset
+                expenses.filter { tx -> runCatching { LocalDate.parse(tx.date).year == targetYear }.getOrDefault(false) }
+            }
+        }
+    }
+
+    val prevPeriodTotal = remember(period, periodOffset, selectedMonth, expenses, firstDow) {
+        when (period) {
+            AnalyticsPeriod.DAY -> {
+                val prevDay = today.plusDays(periodOffset.toLong() - 1L)
+                expenses.filter { it.date == prevDay.toString() }.sumOf { it.amount }
+            }
+            AnalyticsPeriod.WEEK -> {
+                val prevStart = today.with(TemporalAdjusters.previousOrSame(firstDow)).plusWeeks(periodOffset.toLong() - 1L)
+                val prevSet = (0L..6L).map { prevStart.plusDays(it).toString() }.toSet()
+                expenses.filter { it.date in prevSet }.sumOf { it.amount }
+            }
+            AnalyticsPeriod.MONTH -> {
+                val prevYm = selectedMonth.plusMonths(periodOffset.toLong() - 1L)
+                expenses.filter { tx -> runCatching { YearMonth.from(LocalDate.parse(tx.date)) == prevYm }.getOrDefault(false) }.sumOf { it.amount }
+            }
+            AnalyticsPeriod.YEAR -> {
+                val prevYear = selectedMonth.year + periodOffset - 1
+                expenses.filter { tx -> runCatching { LocalDate.parse(tx.date).year == prevYear }.getOrDefault(false) }.sumOf { it.amount }
+            }
+        }
+    }
+
+    val barPoints = remember(period, periodOffset, selectedMonth, expenses, periodTransactions, firstDow) {
+        when (period) {
+            AnalyticsPeriod.DAY -> {
+                val targetDay = today.plusDays(periodOffset.toLong())
+                val weekStartForDay = targetDay.with(TemporalAdjusters.previousOrSame(firstDow))
+                (0L..6L).map { offset ->
+                    val d = weekStartForDay.plusDays(offset)
                     val sum = expenses.filter { it.date == d.toString() }.sumOf { it.amount }
                     ChartBarPoint(
                         label = d.format(DateTimeFormatter.ofPattern("E", Locale.US)).take(2),
@@ -99,19 +156,12 @@ fun AnalyticsScreen(
                         checkDailyLimit = true
                     )
                 }
-                val lbl = if (periodOffset == 0) "Today (${targetDay.format(DateTimeFormatter.ofPattern("d MMM", Locale.US))})"
-                else targetDay.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy", Locale.US))
-                Triple(filtered, bars, lbl)
             }
-
             AnalyticsPeriod.WEEK -> {
-                val firstDow = if (settings.weekStart == WeekStart.SUN) DayOfWeek.SUNDAY else DayOfWeek.MONDAY
                 val baseStart = today.with(TemporalAdjusters.previousOrSame(firstDow)).plusWeeks(periodOffset.toLong())
-                val weekDates = (0L..6L).map { baseStart.plusDays(it) }
-                val weekSet = weekDates.map { it.toString() }.toSet()
-                val filtered = expenses.filter { it.date in weekSet }
-                val bars = weekDates.map { d ->
-                    val sum = filtered.filter { it.date == d.toString() }.sumOf { it.amount }
+                (0L..6L).map { offset ->
+                    val d = baseStart.plusDays(offset)
+                    val sum = periodTransactions.filter { it.date == d.toString() }.sumOf { it.amount }
                     ChartBarPoint(
                         label = d.format(DateTimeFormatter.ofPattern("E", Locale.US)).take(2),
                         fullLabel = d.format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.US)),
@@ -119,20 +169,13 @@ fun AnalyticsScreen(
                         checkDailyLimit = true
                     )
                 }
-                val endDay = weekDates.last()
-                val lbl = "${baseStart.format(DateTimeFormatter.ofPattern("d MMM", Locale.US))} – ${endDay.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.US))}"
-                Triple(filtered, bars, lbl)
             }
-
             AnalyticsPeriod.MONTH -> {
                 val targetYm = selectedMonth.plusMonths(periodOffset.toLong())
-                val filtered = expenses.filter { tx ->
-                    runCatching { YearMonth.from(LocalDate.parse(tx.date)) == targetYm }.getOrDefault(false)
-                }
                 val daysCount = targetYm.lengthOfMonth()
-                val bars = (1..daysCount).map { day ->
+                (1..daysCount).map { day ->
                     val d = targetYm.atDay(day)
-                    val sum = filtered.filter { it.date == d.toString() }.sumOf { it.amount }
+                    val sum = periodTransactions.filter { it.date == d.toString() }.sumOf { it.amount }
                     ChartBarPoint(
                         label = day.toString(),
                         fullLabel = d.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.US)),
@@ -140,20 +183,12 @@ fun AnalyticsScreen(
                         checkDailyLimit = true
                     )
                 }
-                val lbl = targetYm.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.US))
-                Triple(filtered, bars, lbl)
             }
-
             AnalyticsPeriod.YEAR -> {
                 val targetYear = selectedMonth.year + periodOffset
-                val filtered = expenses.filter { tx ->
-                    runCatching { LocalDate.parse(tx.date).year == targetYear }.getOrDefault(false)
-                }
-                val bars = (1..12).map { m ->
+                (1..12).map { m ->
                     val ym = YearMonth.of(targetYear, m)
-                    val sum = filtered.filter { tx ->
-                        runCatching { YearMonth.from(LocalDate.parse(tx.date)) == ym }.getOrDefault(false)
-                    }.sumOf { it.amount }
+                    val sum = periodTransactions.filter { tx -> runCatching { YearMonth.from(LocalDate.parse(tx.date)) == ym }.getOrDefault(false) }.sumOf { it.amount }
                     ChartBarPoint(
                         label = ym.format(DateTimeFormatter.ofPattern("MMM", Locale.US)).take(1),
                         fullLabel = ym.format(DateTimeFormatter.ofPattern("MMM yyyy", Locale.US)),
@@ -161,87 +196,139 @@ fun AnalyticsScreen(
                         checkDailyLimit = false
                     )
                 }
-                Triple(filtered, bars, targetYear.toString())
             }
         }
     }
 
-    val totalSpent = remember(periodTransactions) { periodTransactions.sumOf { it.amount } }
-    val categoryTotals = remember(periodTransactions, categories) {
-        periodTransactions
-            .groupBy { it.category.trim().replaceFirstChar { ch -> ch.uppercase() } }
-            .map { (cat, list) ->
-                val sum = list.sumOf { it.amount }
-                val icon = categories.firstOrNull { it.name.equals(cat, ignoreCase = true) }?.icon ?: list.firstOrNull()?.icon ?: "category"
-                Triple(cat, icon, sum)
-            }
-            .sortedByDescending { it.third }
-    }
-
-    // Dialog Butiran Kategori (Apabila ketik Kemahuan / Keperluan dll.)
-    drillDownCategory?.let { chosenCat ->
-        val catTxs = remember(periodTransactions, chosenCat) {
-            periodTransactions
-                .filter { it.category.equals(chosenCat, ignoreCase = true) }
-                .sortedByDescending { it.date }
-        }
-        val subTotals = remember(catTxs) {
-            catTxs.groupBy { it.subcategory.trim().ifBlank { "Lain-lain" }.replaceFirstChar { c -> c.uppercase() } }
-                .map { (sub, list) -> sub to list.sumOf { it.amount } }
-                .sortedByDescending { it.second }
-        }
-        var selectedSubFilter by remember(chosenCat) { mutableStateOf("ALL") }
-        val visibleCatTxs = remember(catTxs, selectedSubFilter) {
-            if (selectedSubFilter == "ALL") catTxs
-            else catTxs.filter {
-                val s = it.subcategory.trim().ifBlank { "Lain-lain" }
-                s.equals(selectedSubFilter, ignoreCase = true)
-            }
-        }
-
-        AlertDialog(
-            onDismissRequest = { drillDownCategory = null },
-            containerColor = SurfaceDark,
-shape = RoundedCornerShape(22.dp),
-title = {
+    val periodRangeLabel = remember(period, periodOffset, selectedMonth, firstDow) {
+        when (period) {
+            AnalyticsPeriod.DAY -> {
+                val targetDay = today.plusDays(periodOffset.toLong())
+                if (periodOffset == 0) "Today (${targetDay.format(DateTimeFormatter.ofPattern("d MMM", Locale.US))})"
+else targetDay.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy", Locale.US))
+}
+AnalyticsPeriod.WEEK -> {
+val baseStart = today.with(TemporalAdjusters.previousOrSame(firstDow)).plusWeeks(periodOffset.toLong())
+val endDay = baseStart.plusDays(6)
+"${baseStart.format(DateTimeFormatter.ofPattern("d MMM", Locale.US))} – ${endDay.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.US))}"
+}
+AnalyticsPeriod.MONTH -> selectedMonth.plusMonths(periodOffset.toLong()).format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.US))
+AnalyticsPeriod.YEAR -> (selectedMonth.year + periodOffset).toString()
+}
+}
+val activeDaysCount = remember(period, periodOffset, selectedMonth, firstDow) {
+when (period) {
+AnalyticsPeriod.DAY -> 1
+AnalyticsPeriod.WEEK -> {
+val baseStart = today.with(TemporalAdjusters.previousOrSame(firstDow)).plusWeeks(periodOffset.toLong())
+if (periodOffset == 0) (today.toEpochDay() - baseStart.toEpochDay() + 1).toInt().coerceIn(1, 7) else 7
+}
+AnalyticsPeriod.MONTH -> {
+val targetYm = selectedMonth.plusMonths(periodOffset.toLong())
+if (targetYm == YearMonth.from(today)) today.dayOfMonth.coerceAtLeast(1) else targetYm.lengthOfMonth()
+}
+AnalyticsPeriod.YEAR -> {
+val targetYear = selectedMonth.year + periodOffset
+if (targetYear == today.year) today.dayOfYear.coerceAtLeast(1) else 365
+}
+}
+}
+val totalSpent = remember(periodTransactions) { periodTransactions.sumOf { it.amount } }
+val categoryTotals = remember(periodTransactions, categories) {
+periodTransactions
+.groupBy { it.category.trim().replaceFirstChar { ch -> ch.uppercase() } }
+.map { (cat, list) ->
+val sum = list.sumOf { it.amount }
+val icon = categories.firstOrNull { it.name.equals(cat, ignoreCase = true) }?.icon ?: list.firstOrNull()?.icon ?: "category"
+Triple(cat, icon, sum)
+}
+.sortedByDescending { it.third }
+}
+if (drillDownCategory != null) {
+val chosenCat = drillDownCategory!!
+BackHandler { drillDownCategory = null }
+val catTxs = remember(periodTransactions, chosenCat) {
+periodTransactions
+.filter { it.category.equals(chosenCat, ignoreCase = true) }
+.sortedByDescending { it.date }
+}
+val catSum = remember(catTxs) { catTxs.sumOf { it.amount } }
+val catPct = if (totalSpent > 0.0) ((catSum / totalSpent) * 100.0).roundToInt() else 0
+val subTotals = remember(catTxs) {
+catTxs.groupBy { it.subcategory.trim().ifBlank { "Lain-lain" }.replaceFirstChar { c -> c.uppercase() } }
+.map { (sub, list) -> sub to list.sumOf { it.amount } }
+.sortedByDescending { it.second }
+}
+var selectedSubFilter by remember(chosenCat) { mutableStateOf("ALL") }
+val visibleCatTxs = remember(catTxs, selectedSubFilter) {
+if (selectedSubFilter == "ALL") catTxs
+else catTxs.filter {
+val s = it.subcategory.trim().ifBlank { "Lain-lain" }
+s.equals(selectedSubFilter, ignoreCase = true)
+}
+}
+Column(
+modifier = Modifier
+.fillMaxSize()
+.background(BackgroundDark)
+.padding(horizontal = 16.dp, vertical = 12.dp),
+verticalArrangement = Arrangement.spacedBy(12.dp)
+) {
 Row(
 modifier = Modifier.fillMaxWidth(),
 verticalAlignment = Alignment.CenterVertically,
-horizontalArrangement = Arrangement.SpaceBetween
+horizontalArrangement = Arrangement.spacedBy(12.dp)
 ) {
-Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-CategorySubcategoryIconBox(category = chosenCat, subcategory = "", isIncome = false, sizeDp = 38)
+IconButton(
+onClick = { drillDownCategory = null },
+modifier = Modifier.size(38.dp).clip(CircleShape).background(SurfaceDark)
+) {
+Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali", tint = TextPrimary)
+}
+CategorySubcategoryIconBox(category = chosenCat, subcategory = "", isIncome = false, sizeDp = 40)
+Column(modifier = Modifier.weight(1f)) {
+Text(chosenCat, color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 19.sp)
+Text(periodRangeLabel, color = TextSecondary, fontSize = 12.sp)
+}
+}
+Row(
+modifier = Modifier
+.fillMaxWidth()
+.clip(RoundedCornerShape(16.dp))
+.background(SurfaceDark)
+.border(1.dp, BorderSubtle, RoundedCornerShape(16.dp))
+.padding(14.dp),
+horizontalArrangement = Arrangement.SpaceBetween,
+verticalAlignment = Alignment.CenterVertically
+) {
 Column {
-Text(chosenCat, color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 17.sp)
-Text(
-"${catTxs.size} transaksi • ${formatMoney(catTxs.sumOf { it.amount }, settings.currencySymbol)}",
-color = EmeraldPrimary,
-fontSize = 12.sp,
-fontWeight = FontWeight.SemiBold
-)
+Text("JUMLAH ${chosenCat.uppercase()}", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+Text(formatMoney(catSum, settings.currencySymbol), color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Black)
+}
+Column(horizontalAlignment = Alignment.End) {
+Text("$catPct% daripada tempoh ini", color = EmeraldPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+Text("${catTxs.size} transaksi direkod", color = TextSecondary, fontSize = 11.sp)
 }
 }
-IconButton(onClick = { drillDownCategory = null }) {
-Icon(Icons.Rounded.Close, contentDescription = "Tutup", tint = TextMuted)
-}
-}
-},
-text = {
-Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-// Pil Penapis Subkategori di Atas
 Row(
 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-horizontalArrangement = Arrangement.spacedBy(6.dp)
+horizontalArrangement = Arrangement.spacedBy(8.dp)
 ) {
 val allActive = selectedSubFilter == "ALL"
 Box(
 modifier = Modifier
 .clip(CircleShape)
-.background(if (allActive) EmeraldPrimary else SurfaceElevated)
+.background(if (allActive) EmeraldPrimary else SurfaceDark)
+.border(1.dp, if (allActive) EmeraldPrimary else BorderSubtle, CircleShape)
 .clickable { selectedSubFilter = "ALL" }
-.padding(horizontal = 12.dp, vertical = 6.dp)
+.padding(horizontal = 14.dp, vertical = 8.dp)
 ) {
-Text("Semua (${catTxs.size})", color = if (allActive) BackgroundDark else TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+Text(
+"Semua (${catTxs.size})",
+color = if (allActive) BackgroundDark else TextSecondary,
+fontSize = 12.sp,
+fontWeight = FontWeight.Bold
+)
 }
 subTotals.forEach { (subName, subSum) ->
 val isSel = selectedSubFilter.equals(subName, ignoreCase = true)
@@ -249,66 +336,76 @@ val subEmo = SubcategoryIconResolver.resolveIcon(chosenCat, if (subName == "Lain
 Box(
 modifier = Modifier
 .clip(CircleShape)
-.background(if (isSel) EmeraldPrimary else SurfaceElevated)
+.background(if (isSel) EmeraldPrimary else SurfaceDark)
+.border(1.dp, if (isSel) EmeraldPrimary else BorderSubtle, CircleShape)
 .clickable { selectedSubFilter = subName }
-.padding(horizontal = 12.dp, vertical = 6.dp)
+.padding(horizontal = 14.dp, vertical = 8.dp)
 ) {
 Text(
-"$subEmo $subName (${formatMoney(subSum, settings.currencySymbol)})",
+"$subEmo $subName • ${formatMoney(subSum, settings.currencySymbol)}",
 color = if (isSel) BackgroundDark else TextSecondary,
-fontSize = 11.sp,
+fontSize = 12.sp,
 fontWeight = FontWeight.Bold
 )
 }
 }
 }
-// Senarai Transaksi Ikut Tarikh Terkini
-Column(
-modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp),
+LazyColumn(
+modifier = Modifier.weight(1f),
+contentPadding = PaddingValues(bottom = 84.dp),
 verticalArrangement = Arrangement.spacedBy(8.dp)
 ) {
-visibleCatTxs.take(15).forEach { tx ->
+items(visibleCatTxs, key = { it.id }) { tx ->
+DuitCard(containerColor = SurfaceDark) {
 Row(
-modifier = Modifier
-.fillMaxWidth()
-.clip(RoundedCornerShape(12.dp))
-.background(SurfaceElevated)
-.padding(10.dp),
+modifier = Modifier.fillMaxWidth(),
 verticalAlignment = Alignment.CenterVertically,
 horizontalArrangement = Arrangement.spacedBy(10.dp)
 ) {
-CategorySubcategoryIconBox(category = tx.category, subcategory = tx.subcategory, isIncome = false, sizeDp = 36)
-Column(modifier = Modifier.weight(1f)) {
-Text(tx.title, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+CategorySubcategoryIconBox(
+category = tx.category,
+subcategory = tx.subcategory,
+isIncome = false,
+sizeDp = 42
+)
+Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+Text(tx.title, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
 Text(
-buildString {
-if (tx.subcategory.isNotBlank()) append("${tx.subcategory} • ")
-append(tx.date)
-if (tx.accountName.isNotBlank()) append(" • ${tx.accountName}")
-},
+text = if (tx.subcategory.isNotBlank()) "${tx.subcategory} • ${tx.date}" else tx.date,
 color = TextSecondary,
-fontSize = 11.sp,
-maxLines = 1,
-overflow = TextOverflow.Ellipsis
+fontSize = 11.sp
+)
+if (tx.accountName.isNotBlank()) {
+Row(
+modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(SurfaceElevated).padding(horizontal = 6.dp, vertical = 2.dp),
+verticalAlignment = Alignment.CenterVertically,
+horizontalArrangement = Arrangement.spacedBy(4.dp)
+) {
+AccountLogoWithCustom(accountName = tx.accountName, sizeDp = 12)
+Text(tx.accountName, color = TextSecondary, fontSize = 10.sp)
+}
+}
+}
+}
+Text(
+text = formatMoney(tx.amount, settings.currencySymbol),
+color = RoseExpense,
+fontWeight = FontWeight.Bold,
+fontSize = 14.sp
 )
 }
-Text(formatMoney(tx.amount, settings.currencySymbol), color = RoseExpense, fontWeight = FontWeight.Bold, fontSize = 13.sp)
 }
 }
 }
 }
-},
-confirmButton = {
-TextButton(onClick = { drillDownCategory = null }) { Text("Tutup", color = EmeraldPrimary, fontWeight = FontWeight.Bold) }
+return
 }
-)
-}
-var animTrigger by remember(period, periodOffset, selectedMonth) { mutableStateOf(false) }
-LaunchedEffect(period, periodOffset, selectedMonth) { animTrigger = true }
-val barGrowth by animateFloatAsState(
-targetValue = if (animTrigger) 1f else 0f,
-animationSpec = tween(durationMillis = 500),
-label = "bar_growth"
+var rawDragX by remember { mutableFloatStateOf(0f) }
+val animatedDragX by animateFloatAsState(
+targetValue = rawDragX,
+animationSpec = spring(dampingRatio = 0.82f, stiffness = 420f),
+label = "finger_drag_x"
 )
 LazyColumn(
 modifier = Modifier.fillMaxSize().background(BackgroundDark),
@@ -368,7 +465,6 @@ fontSize = 13.sp
 }
 }
 }
-// Bar Navigasi Tarikh (< 6 Dec - 12 Dec 2026 >) + Sokongan Swipe
 item {
 Row(
 modifier = Modifier
@@ -392,7 +488,7 @@ Text("◀", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
 }
 Column(horizontalAlignment = Alignment.CenterHorizontally) {
 Text(periodRangeLabel, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-Text("Swipe graf kiri / kanan untuk tukar tempoh", color = TextMuted, fontSize = 10.sp)
+Text("Seret graf kiri / kanan untuk tukar tempoh", color = TextMuted, fontSize = 10.sp)
 }
 Box(
 modifier = Modifier
@@ -407,48 +503,44 @@ Text("▶", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
 }
 }
 item {
-DuitCard(onClick = onToggleWeekStart, containerColor = SurfaceDark) {
-Row(
-modifier = Modifier.fillMaxWidth(),
-verticalAlignment = Alignment.CenterVertically,
-horizontalArrangement = Arrangement.SpaceBetween
-) {
-Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-Box(
-modifier = Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(EmeraldSoft),
-contentAlignment = Alignment.Center
-) {
-Icon(Icons.Rounded.CalendarViewWeek, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(20.dp))
-}
-Column {
-Text("Week Starts On", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-Text("Tap to switch Sunday / Monday", color = TextSecondary, fontSize = 12.sp)
-}
-}
-Box(
-modifier = Modifier
-.clip(RoundedCornerShape(10.dp))
-.background(EmeraldSoft)
-.padding(horizontal = 12.dp, vertical = 6.dp)
-) {
-Text(
-text = if (settings.weekStart == WeekStart.SUN) "Sunday" else "Monday",
-color = EmeraldPrimary,
-fontWeight = FontWeight.Bold,
-fontSize = 12.sp
-)
-}
-}
-}
-}
-// Kad Graf Utama (Boleh Swipe Kiri/Kanan & Ketik Bar)
-item {
 val periodTitle = when (period) {
 AnalyticsPeriod.DAY -> "Day Spending"
 AnalyticsPeriod.WEEK -> "Week Spending"
 AnalyticsPeriod.MONTH -> "Month Spending"
 AnalyticsPeriod.YEAR -> "Year Spending"
 }
+Box(
+modifier = Modifier
+.fillMaxWidth()
+.pointerInput(period) {
+detectHorizontalDragGestures(
+onDragStart = { rawDragX = 0f },
+onHorizontalDrag = { change, dragAmount ->
+change.consume()
+rawDragX = (rawDragX + dragAmount * 0.85f).coerceIn(-240f, 240f)
+},
+onDragEnd = {
+if (rawDragX > 75f) periodOffset -= 1
+else if (rawDragX < -75f) periodOffset += 1
+rawDragX = 0f
+},
+onDragCancel = { rawDragX = 0f }
+)
+}
+.graphicsLayer {
+translationX = animatedDragX
+alpha = (1f - (abs(animatedDragX) / 520f)).coerceIn(0.65f, 1f)
+}
+) {
+AnimatedContent(
+targetState = periodOffset,
+transitionSpec = {
+val dir = if (targetState > initialState) 1 else -1
+(slideInHorizontally(animationSpec = tween(260)) { fullW -> dir * (fullW / 3) } + fadeIn(tween(220)))
+.togetherWith(slideOutHorizontally(animationSpec = tween(220)) { fullW -> -dir * (fullW / 3) } + fadeOut(tween(180)))
+},
+label = "chart_period_slide"
+) { _ ->
 val rawMax = maxOf(
 barPoints.maxOfOrNull { it.amount } ?: 0.0,
 if (period != AnalyticsPeriod.YEAR) settings.dailyLimit * 1.25 else 0.0,
@@ -456,24 +548,7 @@ if (period != AnalyticsPeriod.YEAR) settings.dailyLimit * 1.25 else 0.0,
 )
 val chartMax = ceil(rawMax / 5.0) * 5.0
 val chartMid = chartMax / 2.0
-var swipeAccum by remember { mutableFloatStateOf(0f) }
-DuitCard(
-containerColor = SurfaceDark,
-modifier = Modifier.pointerInput(period) {
-detectHorizontalDragGestures(
-onDragStart = { swipeAccum = 0f },
-onHorizontalDrag = { change, dragAmount ->
-change.consume()
-swipeAccum += dragAmount
-},
-onDragEnd = {
-if (swipeAccum > 60f) periodOffset -= 1
-else if (swipeAccum < -60f) periodOffset += 1
-swipeAccum = 0f
-}
-)
-}
-) {
+DuitCard(containerColor = SurfaceDark) {
 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
 Row(
 modifier = Modifier.fillMaxWidth(),
@@ -524,30 +599,18 @@ modifier = Modifier.fillMaxWidth(),
 verticalAlignment = Alignment.Top
 ) {
 Column(
-modifier = Modifier
-.height(170.dp)
-.padding(end = 8.dp),
+modifier = Modifier.height(170.dp).padding(end = 8.dp),
 verticalArrangement = Arrangement.SpaceBetween,
 horizontalAlignment = Alignment.End
 ) {
+Text("${settings.currencySymbol}${chartMax.toInt()}", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
 Text(
-text = "${settings.currencySymbol}${chartMax.toInt()}",
+"${settings.currencySymbol}${if (chartMid % 1.0 == 0.0) chartMid.toInt().toString() else String.format(Locale.US, "%.1f", chartMid)}",
 color = TextMuted,
 fontSize = 10.sp,
 fontWeight = FontWeight.SemiBold
 )
-Text(
-text = "${settings.currencySymbol}${if (chartMid % 1.0 == 0.0) chartMid.toInt().toString() else String.format(Locale.US, "%.1f", chartMid)}",
-color = TextMuted,
-fontSize = 10.sp,
-fontWeight = FontWeight.SemiBold
-)
-Text(
-text = "${settings.currencySymbol}0",
-color = TextMuted,
-fontSize = 10.sp,
-fontWeight = FontWeight.SemiBold
-)
+Text("${settings.currencySymbol}0", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
 }
 Column(modifier = Modifier.weight(1f)) {
 Canvas(
@@ -590,7 +653,7 @@ val slotW = w / barPoints.size.toFloat()
 val barW = (slotW * 0.42f).coerceIn(4.dp.toPx(), 20.dp.toPx())
 barPoints.forEachIndexed { idx, pt ->
 if (pt.amount > 0.0) {
-val ratio = ((pt.amount / chartMax).toFloat() * barGrowth).coerceIn(0.02f, 1f)
+val ratio = (pt.amount / chartMax).toFloat().coerceIn(0.02f, 1f)
 val barH = h * ratio
 val left = idx * slotW + (slotW - barW) / 2f
 val top = h - barH
@@ -643,11 +706,73 @@ softWrap = false
 }
 }
 }
+}
+}
+item {
+val dailyAvg = if (activeDaysCount > 0) totalSpent / activeDaysCount else 0.0
+val peakBar = barPoints.maxByOrNull { it.amount }?.takeIf { it.amount > 0.0 }
+val withinLimitDays = barPoints.count { !it.checkDailyLimit || it.amount <= settings.dailyLimit }
+val topCat = categoryTotals.firstOrNull()
+val topSub = periodTransactions
+.filter { it.subcategory.isNotBlank() }
+.groupBy { it.subcategory.trim().replaceFirstChar { c -> c.uppercase() } }
+.maxByOrNull { e -> e.value.sumOf { it.amount } }
+?.key
+val trendText = when {
+prevPeriodTotal <= 0.0 && totalSpent > 0.0 -> "📈 Perbelanjaan baharu direkodkan untuk tempoh ini"
+prevPeriodTotal <= 0.0 && totalSpent == 0.0 -> "✨ Tiada perbelanjaan direkodkan dalam tempoh ini"
+totalSpent < prevPeriodTotal -> {
+val dropPct = (((prevPeriodTotal - totalSpent) / prevPeriodTotal) * 100.0).roundToInt()
+"📉 Turun $dropPct% berbanding tempoh lepas (${formatMoney(prevPeriodTotal, settings.currencySymbol)})"
+}
+totalSpent > prevPeriodTotal -> {
+val risePct = (((totalSpent - prevPeriodTotal) / prevPeriodTotal) * 100.0).roundToInt()
+"📈 Naik $risePct% berbanding tempoh lepas (${formatMoney(prevPeriodTotal, settings.currencySymbol)})"
+}
+else -> "⚖️ Sama seperti tempoh sebelumnya"
+}
+DuitCard(containerColor = SurfaceDark) {
+Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+Text("✨ Analisis Pintar", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+Text(
+text = trendText,
+color = if (totalSpent <= prevPeriodTotal) EmeraldPrimary else Color(0xFFFBBF24),
+fontSize = 12.sp,
+fontWeight = FontWeight.SemiBold
+)
+Text(
+text = if (peakBar != null) {
+"🔥 Puncak: ${peakBar.fullLabel} (${formatMoney(peakBar.amount, settings.currencySymbol)}) • Purata: ${formatMoney(dailyAvg, settings.currencySymbol)}/hari"
+} else {
+"📊 Purata harian: ${formatMoney(dailyAvg, settings.currencySymbol)}/hari"
+},
+color = TextSecondary,
+fontSize = 12.sp
+)
+if (period != AnalyticsPeriod.YEAR && barPoints.isNotEmpty()) {
+Text(
+text = "✅ $withinLimitDays/${barPoints.size} hari kekal di bawah had ${formatMoney(settings.dailyLimit, settings.currencySymbol)}/hari",
+color = TextSecondary,
+fontSize = 12.sp
+)
+}
+if (topCat != null) {
+val topPct = if (totalSpent > 0.0) ((topCat.third / totalSpent) * 100.0).roundToInt() else 0
+val subNote = if (!topSub.isNullOrBlank()) " — paling tinggi pada $topSub" else ""
+Text(
+text = "🏷️ Dominan: ${topCat.first} ($topPct%)$subNote",
+color = TextSecondary,
+fontSize = 12.sp
+)
+}
+}
+}
+}
 item {
 Spacer(Modifier.height(4.dp))
 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
 Text("Category Breakdown", style = MaterialTheme.typography.titleMedium, color = TextPrimary, fontWeight = FontWeight.Bold)
-Text("Ketik kategori untuk butiran ›", color = TextMuted, fontSize = 11.sp)
+Text("Ketik kategori untuk buka ›", color = EmeraldPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
 }
 }
 if (categoryTotals.isEmpty()) {
@@ -660,7 +785,7 @@ subtitle = "Transactions recorded in this period will break down here."
 }
 } else {
 items(categoryTotals, key = { it.first }) { (catName, _, sum) ->
-val pct = if (totalSpent > 0.0) ((sum / totalSpent) * 100.0).toInt() else 0
+val pct = if (totalSpent > 0.0) ((sum / totalSpent) * 100.0).roundToInt() else 0
 val ratio = if (totalSpent > 0.0) (sum / totalSpent).toFloat().coerceIn(0f, 1f) else 0f
 DuitCard(
 onClick = { drillDownCategory = catName },

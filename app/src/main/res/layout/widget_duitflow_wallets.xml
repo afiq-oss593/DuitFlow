@@ -1,4 +1,168 @@
-﻿<?xml version="1.0" encoding="utf-8"?><LinearLayout xmlns:android="http://android.com" android:id="@+id/widget_root_wallets" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_bg_dark" android:orientation="vertical" android:padding="12dp">
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal"><TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="💳 BAKI DOMPET DUITFLOW" android:textColor="#FF10B981" android:textSize="11sp" android:textStyle="bold" /><TextView android:id="@+id/btn_wallets_quick_add" android:layout_width="wrap_content" android:layout_height="28dp" android:background="@drawable/widget_btn_emerald" android:gravity="center" android:paddingStart="10dp" android:paddingEnd="10dp" android:text="+ Log" android:textColor="#FF090D16" android:textSize="11sp" android:textStyle="bold" /></LinearLayout>
-<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_marginTop="8dp" android:layout_weight="1" android:orientation="horizontal"><LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/widget_card_inner" android:gravity="center_vertical" android:orientation="vertical" android:padding="8dp"><TextView android:id="@+id/tv_w1_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:text="Cash" android:textColor="#FF94A3B8" android:textSize="10sp" /><TextView android:id="@+id/tv_w1_bal" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:text="RM 0.00" android:textColor="#FFFFFFFF" android:textSize="13sp" android:textStyle="bold" /></LinearLayout><LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/widget_card_inner" android:gravity="center_vertical" android:orientation="vertical" android:padding="8dp"><TextView android:id="@+id/tv_w2_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:text="MAE" android:textColor="#FF94A3B8" android:textSize="10sp" /><TextView android:id="@+id/tv_w2_bal" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:text="RM 0.00" android:textColor="#FFFFFFFF" android:textSize="13sp" android:textStyle="bold" /></LinearLayout></LinearLayout>
-<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_marginTop="6dp" android:layout_weight="1" android:orientation="horizontal"><LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/widget_card_inner" android:gravity="center_vertical" android:orientation="vertical" android:padding="8dp"><TextView android:id="@+id/tv_w3_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:text="Touch n Go" android:textColor="#FF94A3B8" android:textSize="10sp" /><TextView android:id="@+id/tv_w3_bal" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:text="RM 0.00" android:textColor="#FFFFFFFF" android:textSize="13sp" android:textStyle="bold" /></LinearLayout><LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/widget_card_inner" android:gravity="center_vertical" android:orientation="vertical" android:padding="8dp"><TextView android:id="@+id/tv_w4_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:text="ShopeePay" android:textColor="#FF94A3B8" android:textSize="10sp" /><TextView android:id="@+id/tv_w4_bal" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:text="RM 0.00" android:textColor="#FFFFFFFF" android:textSize="13sp" android:textStyle="bold" /></LinearLayout></LinearLayout></LinearLayout>
+﻿<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://android.com"
+    android:id="@+id/widget_root_wallets"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_card_dark"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="DuitFlow Wallets"
+            android:textColor="#F8FAFC"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btn_wallets_quick_add"
+            android:layout_width="wrap_content"
+            android:layout_height="26dp"
+            android:background="@drawable/widget_pill_green"
+            android:gravity="center"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp"
+            android:text="+ Add"
+            android:textColor="#090D16"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginRight="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_pill_dark"
+            android:orientation="vertical"
+            android:padding="6dp">
+
+            <TextView
+                android:id="@+id/tv_w1_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="Cash"
+                android:textColor="#94A3B8"
+                android:textSize="10sp" />
+
+            <TextView
+                android:id="@+id/tv_w1_bal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="RM 0.00"
+                android:textColor="#F8FAFC"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_pill_dark"
+            android:orientation="vertical"
+            android:padding="6dp">
+
+            <TextView
+                android:id="@+id/tv_w2_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="MAE"
+                android:textColor="#94A3B8"
+                android:textSize="10sp" />
+
+            <TextView
+                android:id="@+id/tv_w2_bal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="RM 0.00"
+                android:textColor="#F8FAFC"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginRight="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_pill_dark"
+            android:orientation="vertical"
+            android:padding="6dp">
+
+            <TextView
+                android:id="@+id/tv_w3_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="TNG eWallet"
+                android:textColor="#94A3B8"
+                android:textSize="10sp" />
+
+            <TextView
+                android:id="@+id/tv_w3_bal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="RM 0.00"
+                android:textColor="#F8FAFC"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_pill_dark"
+            android:orientation="vertical"
+            android:padding="6dp">
+
+            <TextView
+                android:id="@+id/tv_w4_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="ShopeePay"
+                android:textColor="#94A3B8"
+                android:textSize="10sp" />
+
+            <TextView
+                android:id="@+id/tv_w4_bal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="RM 0.00"
+                android:textColor="#F8FAFC"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

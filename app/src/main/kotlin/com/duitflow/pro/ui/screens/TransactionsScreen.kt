@@ -463,7 +463,7 @@ items(filteredTransactions, key = { it.id }) { tx ->
 val hasInst = tx.title.contains(" (") && tx.title.endsWith(")") && tx.title.substringAfterLast("(").contains("/")
 val cleanTitle = if (hasInst) tx.title.substringBeforeLast(" (") else tx.title
 val instTag = if (hasInst) tx.title.substringAfterLast("(").removeSuffix(")") else null
-AnimatedAccountAppear {
+
 DuitCard(onClick = { onEditTransaction(tx) }, onLongClick = { txPendingDeleteLogs = tx }, containerColor = SurfaceDark) {
 Row(
 modifier = Modifier.fillMaxWidth(),
@@ -561,12 +561,12 @@ fontSize = 14.sp
 )
 }
 }
+
+}
 }
 }
 }
 }
-}
-}
 
 
 
@@ -590,6 +590,7 @@ fontSize = 14.sp
 
 
 }
+
 
 
 

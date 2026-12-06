@@ -370,7 +370,7 @@ items(dayList, key = { it.id }) { tx ->
 val (emojiIcon, iconBg) = getNiceCategoryVisual(tx.category, tx.subcategory, tx.title, tx.type == TransactionType.INCOME)
 val installmentTag = if (tx.title.contains(" (") && tx.title.endsWith(")") && tx.title.substringAfterLast("(").contains("/")) tx.title.substringAfterLast("(").removeSuffix(")") else null
 val cleanTitle = if (installmentTag != null) tx.title.substringBeforeLast(" (") else tx.title
-AnimatedAccountAppear {
+
 DuitCard(
 onClick = { onEditTransaction(tx) },
 onLongClick = { txPendingDelete = tx },
@@ -484,7 +484,7 @@ fontSize = 15.sp
 )
 }
 }
-}
+
 }
 }
 }
@@ -494,4 +494,5 @@ private fun getNiceCategoryVisual(category: String, subcategory: String, title: 
     return com.duitflow.pro.ui.components.SubcategoryIconResolver.resolveIcon(category, subcategory, isIncome) to
         com.duitflow.pro.ui.components.SubcategoryIconResolver.resolveBadgeTint(category, isIncome)
 }
+
 

@@ -589,6 +589,49 @@ Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = TextMuted)
 }
 }
 // Seksyen 2: Keutamaan Paparan (Pop-up)
+        item {
+            val nCtx = LocalContext.current
+            val notifPermLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                if (granted) DuitFlowNotificationHelper.scheduleAllSummaries(nCtx)
+            }
+            var nAutoTrack by remember { mutableStateOf(DuitFlowNotificationHelper.isEnabled(nCtx, "notif_autotrack", true)) }
+            var nDaily by remember { mutableStateOf(DuitFlowNotificationHelper.isEnabled(nCtx, "notif_daily", true)) }
+            var nWeekly by remember { mutableStateOf(DuitFlowNotificationHelper.isEnabled(nCtx, "notif_weekly", true)) }
+            var nMonthly by remember { mutableStateOf(DuitFlowNotificationHelper.isEnabled(nCtx, "notif_monthly", true)) }
+
+            LaunchedEffect(Unit) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+                DuitFlowNotificationHelper.scheduleAllSummaries(nCtx)
+            }
+
+            DuitCard(containerColor = SurfaceDark) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("🔔 Notifikasi & Ringkasan", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        TextButton(onClick = { DuitFlowNotificationHelper.triggerSummaryNow(nCtx, forceAll = true) }) {
+                            Text("Test Ringkasan", color = EmeraldPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    listOf(
+                        Triple("Pengesahan Pantas Auto-Track", nAutoTrack) { v: Boolean -> nAutoTrack = v; DuitFlowNotificationHelper.setEnabled(nCtx, "notif_autotrack", v) },
+                        Triple("Ringkasan Harian (9:30 Malam)", nDaily) { v: Boolean -> nDaily = v; DuitFlowNotificationHelper.setEnabled(nCtx, "notif_daily", v) },
+                        Triple("Ringkasan Mingguan (Ahad)", nWeekly) { v: Boolean -> nWeekly = v; DuitFlowNotificationHelper.setEnabled(nCtx, "notif_weekly", v) },
+                        Triple("Ringkasan Bulanan (Hujung Bulan)", nMonthly) { v: Boolean -> nMonthly = v; DuitFlowNotificationHelper.setEnabled(nCtx, "notif_monthly", v) }
+                    ).forEach { (lbl, stateVal, onToggle) ->
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(lbl, color = TextSecondary, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                            Switch(
+                                checked = stateVal,
+                                onCheckedChange = onToggle,
+                                colors = SwitchDefaults.colors(checkedThumbColor = BackgroundDark, checkedTrackColor = EmeraldPrimary)
+                            )
+                        }
+                    }
+                }
+            }
+        }
 item {
 Spacer(Modifier.height(4.dp))
 Text("PREFERENCES", style = MaterialTheme.typography.labelSmall, color = TextMuted, fontWeight = FontWeight.Bold)
@@ -738,6 +781,8 @@ private fun PasteJsonImportDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = TextMuted) } }
     )
 }
+
+
 
 
 
