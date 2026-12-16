@@ -1,7 +1,14 @@
 ﻿package com.duitflow.pro.ui.components
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import io.github.jan.supabase.auth.user.UserInfo
+import java.io.File
+import java.io.FileOutputStream
 
 data class BuiltInUserAvatar(
     val id: String,
@@ -14,6 +21,7 @@ object UserProfileStorage {
     private const val PREFS = "duitflow_user_profile"
     private const val KEY_CUSTOM_NAME = "custom_display_name"
     private const val KEY_AVATAR_ID = "selected_builtin_avatar_id"
+    private const val PHOTO_FILE_NAME = "profile_avatar.jpg"
 
     val builtInAvatars = listOf(
         BuiltInUserAvatar("cat_oyen", "🐱", "Oyen", 0xFF3B2618),
@@ -47,6 +55,41 @@ object UserProfileStorage {
     fun getSelectedAvatar(context: Context): BuiltInUserAvatar {
         val id = getSelectedAvatarId(context)
         return builtInAvatars.firstOrNull { it.id == id } ?: builtInAvatars.first()
+    }
+
+    fun saveCustomPhoto(context: Context, uri: Uri): Boolean {
+        return runCatching {
+            val rawBitmap = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                ?: return false
+            val size = minOf(rawBitmap.width, rawBitmap.height).coerceAtLeast(1)
+            val x = (rawBitmap.width - size) / 2
+            val y = (rawBitmap.height - size) / 2
+            val squared = Bitmap.createBitmap(rawBitmap, x, y, size, size)
+            val scaled = Bitmap.createScaledBitmap(squared, 256, 256, true)
+            val outFile = File(context.filesDir, PHOTO_FILE_NAME)
+            FileOutputStream(outFile).use { fos ->
+                scaled.compress(Bitmap.CompressFormat.JPEG, 88, fos)
+            }
+            if (squared != rawBitmap) squared.recycle()
+            if (scaled != squared) scaled.recycle()
+            rawBitmap.recycle()
+            true
+        }.getOrDefault(false)
+    }
+
+    fun clearCustomPhoto(context: Context) {
+        runCatching {
+            val file = File(context.filesDir, PHOTO_FILE_NAME)
+            if (file.exists()) file.delete()
+        }
+    }
+
+    fun loadCustomPhoto(context: Context): ImageBitmap? {
+        return runCatching {
+            val file = File(context.filesDir, PHOTO_FILE_NAME)
+            if (!file.exists()) return null
+            BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()
+        }.getOrNull()
     }
 
     fun resolveDisplayName(context: Context, user: UserInfo?): String {

@@ -3,6 +3,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CAMERA" />
 
@@ -42,6 +44,15 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".QuickLogActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:theme="@style/Theme.DuitFlow.QuickOverlay"
+            android:windowSoftInputMode="adjustResize" />
+
         <service
             android:name=".service.DuitFlowNotificationListenerService"
             android:exported="true"
@@ -51,10 +62,10 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
-            <receiver
+        <receiver
             android:name=".widget.DuitFlowSummaryWidget"
             android:exported="true"
-            android:label="DuitFlow: Ringkasan &amp; Log Pantas (4x2)">
+            android:label="DuitFlow: Bajet Harian &amp; Bulanan (4x2)">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -66,7 +77,7 @@
         <receiver
             android:name=".widget.DuitFlowQuickBarWidget"
             android:exported="true"
-            android:label="DuitFlow: Bar Pantas (4x1)">
+            android:label="DuitFlow: Log Pantas Masuk/Keluar (2x1)">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -76,9 +87,21 @@
         </receiver>
 
         <receiver
+            android:name=".widget.DuitFlowCompactBarWidget"
+            android:exported="true"
+            android:label="DuitFlow: Bar Bajet &amp; Log Pantas (4x1)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_compact_bar_info" />
+        </receiver>
+
+        <receiver
             android:name=".widget.DuitFlowWalletsWidget"
             android:exported="true"
-            android:label="DuitFlow: Baki Dompet Utama (4x2)">
+            android:label="DuitFlow: Baki Dompet &amp; Jumlah (4x2)">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -86,10 +109,67 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_wallets_info" />
         </receiver>
+
+        <receiver
+            android:name=".widget.DuitFlowCashflowWidget"
+            android:exported="true"
+            android:label="DuitFlow: Aliran Tunai &amp; Bil (4x2)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_cashflow_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.DuitFlowMiniPaceWidget"
+            android:exported="true"
+            android:label="DuitFlow: Baki Hari Ini (1x1)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_mini_1x1_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.DuitFlowQuickAdd1x1Widget"
+            android:exported="true"
+            android:label="DuitFlow: Log Pantas + (1x1)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_add_1x1_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.DuitFlowSplitWidget"
+            android:exported="true"
+            android:label="DuitFlow: Bajet 50/30/20 (4x2)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_split_info" />
+        </receiver>
             <receiver android:name=".service.DuitFlowSummaryReceiver" android:exported="false" />
+        <receiver
+            android:name=".service.DuitFlowBootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>
+
 
 
 

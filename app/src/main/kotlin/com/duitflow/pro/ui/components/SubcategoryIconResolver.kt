@@ -29,9 +29,12 @@ object SubcategoryIconResolver {
     private const val PREFS_ICONS = "duitflow_custom_category_icons"
 
     val quickEmojiChoices = listOf(
-        "🍱", "🍔", "🍜", "🥤", "☕", "⛽", "💡", "🧴", "🛒", "💊",
-        "🏖️", "🎬", "✨", "🛍️", "🏠", "🚗", "🐂", "🏦", "📈", "🪙",
-        "📊", "₿", "🥇", "🤲", "🕌", "👨‍👩‍👧", "💵", "🎁", "💼", "🧾"
+        "🍱", "🍔", "🍜", "🍛", "🍗", "☕", "🧋", "🥤",
+        "⛽", "🚗", "🛵", "🚆", "✈️", "🏖️", "🎬", "🎮",
+        "💡", "📱", "💻", "🧴", "🛒", "👕", "👟", "💊",
+        "🏥", "📚", "✨", "🛍️", "🏠", "🐾", "💍", "🏋️",
+        "🐂", "🏦", "📈", "🪙", "📊", "₿", "🥇", "🤲",
+        "🕌", "👨‍👩‍👧", "💵", "🎁", "💼", "🧾"
     )
 
     fun setCustomCategoryIcon(context: Context, categoryName: String, emoji: String) {
@@ -39,9 +42,19 @@ object SubcategoryIconResolver {
         context.getSharedPreferences(PREFS_ICONS, Context.MODE_PRIVATE).edit().putString(key, emoji).apply()
     }
 
+    fun clearCustomCategoryIcon(context: Context, categoryName: String) {
+        val key = "cat_${categoryName.trim().lowercase()}"
+        context.getSharedPreferences(PREFS_ICONS, Context.MODE_PRIVATE).edit().remove(key).apply()
+    }
+
     fun setCustomSubcategoryIcon(context: Context, categoryName: String, subcategoryName: String, emoji: String) {
         val key = "sub_${categoryName.trim().lowercase()}_${subcategoryName.trim().lowercase()}"
         context.getSharedPreferences(PREFS_ICONS, Context.MODE_PRIVATE).edit().putString(key, emoji).apply()
+    }
+
+    fun clearCustomSubcategoryIcon(context: Context, categoryName: String, subcategoryName: String) {
+        val key = "sub_${categoryName.trim().lowercase()}_${subcategoryName.trim().lowercase()}"
+        context.getSharedPreferences(PREFS_ICONS, Context.MODE_PRIVATE).edit().remove(key).apply()
     }
 
     fun getCustomCategoryIcon(context: Context?, categoryName: String): String? {
@@ -107,6 +120,14 @@ object SubcategoryIconResolver {
                 sub.contains("versa etf", true) -> return "📊"
                 sub.contains("luno", true) -> return "₿"
                 sub.contains("emas", true) -> return "🥇"
+                sub.contains("boba", true) || sub.contains("tea", true) -> return "🧋"
+                sub.contains("flight", true) || sub.contains("tiket", true) -> return "✈️"
+                sub.contains("buku", true) || sub.contains("book", true) -> return "📚"
+                sub.contains("baju", true) || sub.contains("pakaian", true) -> return "👕"
+                sub.contains("kasut", true) -> return "👟"
+                sub.contains("telefon", true) || sub.contains("topup", true) -> return "📱"
+                sub.contains("kucing", true) || sub.contains("pet", true) -> return "🐾"
+                sub.contains("gym", true) || sub.contains("sukan", true) -> return "🏋️"
             }
         }
 
@@ -117,10 +138,14 @@ object SubcategoryIconResolver {
             cat.equals("Kemahuan", true) || cat.equals("Wants", true) -> "🛍️"
             cat.equals("Pelaburan", true) -> "📈"
             cat.equals("Akhirat", true) -> "🕌"
-            cat.contains("Food", true) -> "🍱"
-            cat.contains("Bill", true) -> "💡"
+            cat.contains("Food", true) || cat.contains("Makan", true) -> "🍱"
+            cat.contains("Bill", true) || cat.contains("Bil", true) -> "💡"
             cat.contains("Transport", true) -> "⛽"
             cat.contains("Shopping", true) -> "✨"
+            cat.contains("Health", true) || cat.contains("Kesihatan", true) -> "💊"
+            cat.contains("Travel", true) || cat.contains("Cuti", true) -> "✈️"
+            cat.contains("Keluarga", true) || cat.contains("Family", true) -> "👨‍👩‍👧"
+            cat.contains("Bonus", true) || cat.contains("Gift", true) -> "🎁"
             else -> "🧾"
         }
     }

@@ -93,6 +93,24 @@ fun AutoTrackRulesScreen(
 
     val rulesByPackage = remember(rules) { rules.associateBy { it.packageName } }
 
+    // Mirror enabled packages & configured wallet names to SharedPreferences for instant background lookup
+    LaunchedEffect(rules) {
+        val maybankPkgs = setOf("com.maybank2u.life", "com.maybank2u.m2umobile")
+        val enabledSet = rules.filter { it.isEnabled }.map { it.packageName }.toMutableSet()
+        if (enabledSet.any { it in maybankPkgs || it.lowercase(Locale.US).contains("maybank") }) {
+            enabledSet.addAll(maybankPkgs)
+        }
+        val editor = context.getSharedPreferences("duitflow_autotrack_prefs", Context.MODE_PRIVATE).edit()
+        editor.putStringSet("enabled_packages", enabledSet)
+        rules.forEach { rule ->
+            val walletName = rule.targetAccountName.ifBlank { rule.appName }
+            if (walletName.isNotBlank()) {
+                editor.putString("wallet_map_${rule.packageName}", walletName)
+            }
+        }
+        editor.apply()
+    }
+
     val filteredApps = remember(installedApps, searchQuery, showMoreApps, rulesByPackage) {
         val q = searchQuery.trim().lowercase(Locale.US)
         installedApps

@@ -304,8 +304,16 @@ dismissButton = { TextButton(onClick = { showPurchasedDialog = false }) { Text("
 )
 }
 val totalIn = remember(allTransactions) { allTransactions.filter { it.type == TransactionType.INCOME }.sumOf { it.amount } }
-val totalOut = remember(allTransactions) { allTransactions.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amount } }
+val totalOut = remember(allTransactions) { allTransactions.filter { it.type == TransactionType.EXPENSE && !it.category.equals("Transfer - own", true) }.sumOf { it.amount } }
 val netWorth = totalIn - totalOut
+val currentYmPrefix = remember { java.time.YearMonth.now().toString() }
+val monthIn = remember(allTransactions, currentYmPrefix) {
+    allTransactions.filter { it.date.startsWith(currentYmPrefix) && it.type == TransactionType.INCOME }.sumOf { it.amount }
+}
+val monthOut = remember(allTransactions, currentYmPrefix) {
+    allTransactions.filter { it.date.startsWith(currentYmPrefix) && it.type == TransactionType.EXPENSE && !it.category.equals("Transfer - own", true) }.sumOf { it.amount }
+}
+val monthBalance = monthIn - monthOut
 Box(modifier = Modifier.fillMaxSize().background(BackgroundDark)) {
 Column(modifier = Modifier.fillMaxSize()) {
 // Bar Atas: Tab "Accounts | Goals | Items" + Butang "+" di Penjuru Kanan untuk Create Group
@@ -376,12 +384,23 @@ Row(modifier = Modifier.fillMaxWidth()) {
 Column(modifier = Modifier.weight(1f)) {
 Text("↗ INCOME", color = EmeraldPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
 Spacer(Modifier.height(2.dp))
-Text(formatMoney(totalIn, currency), color = EmeraldPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+Text(formatMoney(totalIn, currency), color = EmeraldPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
 }
-Column(modifier = Modifier.weight(1f)) {
+Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
 Text("↘ SPENT", color = RoseExpense, fontSize = 10.sp, fontWeight = FontWeight.Bold)
 Spacer(Modifier.height(2.dp))
-Text(formatMoney(totalOut, currency), color = RoseExpense, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+Text(formatMoney(totalOut, currency), color = RoseExpense, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+}
+Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+Text("BAKI BULAN INI", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+Spacer(Modifier.height(2.dp))
+Text(
+    text = "${if (monthBalance < 0) "-" else ""}${formatMoney(kotlin.math.abs(monthBalance), currency)}",
+    color = if (monthBalance >= 0) EmeraldPrimary else RoseExpense,
+    fontWeight = FontWeight.Bold,
+    fontSize = 13.sp,
+    maxLines = 1
+)
 }
 }
 }

@@ -155,6 +155,11 @@ class MainViewModel(private val repo: DuitFlowRepository) : ViewModel() {
         _selectedDateFilter.value = null
     }
 
+    fun selectMonth(ym: YearMonth) {
+        _selectedMonth.value = ym
+        _selectedDateFilter.value = null
+    }
+
     fun toggleDateFilter(date: LocalDate) {
         _selectedDateFilter.value = if (_selectedDateFilter.value == date) null else date
     }
@@ -387,6 +392,16 @@ class MainViewModel(private val repo: DuitFlowRepository) : ViewModel() {
         viewModelScope.launch {
             repo.signInWithGoogle()
                 .onFailure { _message.value = "Ralat Google Sign-In: ${it.message}" }
+        }
+    }
+
+    fun resetPassword(email: String) {
+        viewModelScope.launch {
+            _authBusy.value = true
+            repo.resetPassword(email)
+                .onSuccess { _message.value = "Emel tetapan semula kata laluan telah dihantar ke $email" }
+                .onFailure { _message.value = "Gagal hantar reset: ${it.message}" }
+            _authBusy.value = false
         }
     }
 }

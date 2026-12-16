@@ -97,6 +97,7 @@ fun TransactionEditorSheet(
     categories: List<CategoryItem>,
     currency: String,
     defaultDate: LocalDate,
+    initialType: TransactionType? = null,
     onDismiss: () -> Unit,
     onSave: (TransactionItem) -> Unit,
     onDelete: ((TransactionItem) -> Unit)? = null
@@ -105,7 +106,7 @@ fun TransactionEditorSheet(
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    var type by remember { mutableStateOf(initial?.type ?: TransactionType.EXPENSE) }
+    var type by remember(initial, initialType) { mutableStateOf(initial?.type ?: initialType ?: TransactionType.EXPENSE) }
     var title by remember { mutableStateOf(initial?.title ?: "") }
     var amountText by remember {
         mutableStateOf(
@@ -453,7 +454,8 @@ fun TransactionEditorSheet(
                 onUpdateInstallment = { m, f ->
                     installmentMonths = m
                     installmentFreq = f
-                }
+                },
+                currency = currency
             )
 
             val parsedAmount = amountText.toDoubleOrNull()

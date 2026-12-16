@@ -49,7 +49,8 @@ import java.util.UUID
 class DuitFlowRepository(
     private val db: DuitFlowDatabase,
     private val settingsStore: SettingsDataStore,
-    private val supabase: SupabaseClient
+    private val supabase: SupabaseClient,
+    private val onDataChanged: () -> Unit = {}
 ) {
     private val json = Json {
         ignoreUnknownKeys = true
@@ -99,6 +100,7 @@ class DuitFlowRepository(
 
     suspend fun saveAutoTrackRule(rule: AutoTrackRule) {
         db.autoTrackRuleDao().upsert(rule.toEntity(System.currentTimeMillis()))
+        onDataChanged()
     }
 
     suspend fun getEnabledAutoTrackRule(packageName: String): AutoTrackRule? {
@@ -217,6 +219,7 @@ class DuitFlowRepository(
         val now = System.currentTimeMillis()
         val id = account.id.ifBlank { UUID.randomUUID().toString() }
         db.accountDao().upsert(account.copy(id = id).toEntity(now, isDirty = true))
+        onDataChanged()
     }
 
     suspend fun deleteAccount(id: String) {
@@ -228,6 +231,7 @@ class DuitFlowRepository(
                 updatedAt = System.currentTimeMillis()
             )
         )
+        onDataChanged()
     }
 
     // --- Transactions (also keeps account balances in sync) ---
@@ -253,6 +257,7 @@ class DuitFlowRepository(
             reverse = false,
             now = now
         )
+        onDataChanged()
     }
 
     suspend fun deleteTransaction(id: String) {
@@ -274,6 +279,7 @@ class DuitFlowRepository(
                 updatedAt = now
             )
         )
+        onDataChanged()
     }
 
     private suspend fun applyBalanceDelta(
@@ -358,6 +364,7 @@ class DuitFlowRepository(
                 )
             }
         }
+        onDataChanged()
     }
 
     suspend fun deleteGoal(id: String) {
@@ -386,6 +393,7 @@ class DuitFlowRepository(
                 isDeleted = false
             )
         )
+        onDataChanged()
     }
 
     suspend fun deleteCommitment(id: String) {
@@ -397,6 +405,7 @@ class DuitFlowRepository(
                 updatedAt = System.currentTimeMillis()
             )
         )
+        onDataChanged()
     }
 
     suspend fun addPurchasedItem(name: String, amount: Double, date: String, note: String) {
@@ -420,6 +429,7 @@ class DuitFlowRepository(
 
     suspend fun updateSettings(settings: UserSettings) {
         settingsStore.updateSettings(settings)
+        onDataChanged()
     }
 
     // --- Supabase Auth & Sync ---
@@ -579,6 +589,7 @@ class DuitFlowRepository(
             settingsStore.updateLastSyncMs(now)
             val summary = "Synced ${remoteTransactions.size} tx, ${remoteAccounts.size} accounts, ${remoteGoals.size} goals"
             _syncState.value = SyncState.Success(summary)
+            onDataChanged()
             summary
         }.onFailure { err ->
             _syncState.value = SyncState.Error(err.message ?: "Sync failed")
@@ -624,6 +635,7 @@ class DuitFlowRepository(
             db.autoTrackRuleDao().upsertAll(backup.autoTrackRules.map { it.toEntity(now) })
             settingsStore.updateSettings(backup.settings)
             settingsStore.markSeeded()
+            onDataChanged()
 
             "Imported ${backup.transactions.size} transactions & ${backup.accounts.size} accounts"
         }
@@ -881,5 +893,9 @@ class DuitFlowRepository(
 
     suspend fun signInWithGoogle(): Result<Unit> = runCatching {
         supabase.auth.signInWith(provider = Google, redirectUrl = "com.duitflow.pro://login-callback")
+    }
+
+    suspend fun resetPassword(email: String): Result<Unit> = runCatching {
+        supabase.auth.resetPasswordForEmail(email.trim())
     }
 }

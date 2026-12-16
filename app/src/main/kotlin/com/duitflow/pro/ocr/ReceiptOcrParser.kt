@@ -107,6 +107,23 @@ object ReceiptOcrParser {
         )
     }
 
+    fun parseReceiptText(raw: String): ParsedReceipt {
+        val candidateLines = raw.lines().map { it.trim() }.filter { txt ->
+            val lower = txt.lowercase(Locale.US)
+            val isPriceOrDate = lower.startsWith("rm") || lower.startsWith("myr") ||
+                Regex("^\\d+[.,]\\d{2}$").matches(txt) ||
+                Regex("^\\d{1,2}/\\d{1,2}/\\d{2,4}.*").matches(txt) ||
+                Regex("^x\\d+$").matches(lower)
+            txt.length >= 3 && !isPriceOrDate && ignoreTitleKeywords.none { kw -> lower.contains(kw) }
+        }
+        return ParsedReceipt(
+            merchant = candidateLines.firstOrNull(),
+            amount = extractBestAmount(raw),
+            date = extractDate(raw),
+            rawText = raw
+        )
+    }
+
     private fun extractBestAmount(raw: String): Double? {
         val lines = raw.lines().map { it.trim() }.filter { it.isNotEmpty() }
         val amountRegex = Regex("(?:MYR|RM)\\s*([0-9]{1,6}(?:,[0-9]{3})*(?:\\.[0-9]{2})?)|([0-9]{1,6}(?:,[0-9]{3})*\\.[0-9]{2})", RegexOption.IGNORE_CASE)
