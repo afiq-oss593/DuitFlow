@@ -43,7 +43,9 @@ class DuitFlowNotificationListenerService : NotificationListenerService() {
         "hlb" to "HLB Connect",
         "spay" to "Samsung Pay",
         "samsungpay" to "Samsung Pay",
-        "samsung.android.wallet" to "Samsung Pay"
+        "samsung.android.wallet" to "Samsung Pay",
+        "walletnfcrel" to "Google Wallet",
+        "google.android.apps.wallet" to "Google Wallet"
     )
 
     override fun onListenerConnected() {
@@ -124,12 +126,15 @@ class DuitFlowNotificationListenerService : NotificationListenerService() {
                     allRules.firstOrNull { it.isEnabled && (it.packageName in maybankPackages || it.packageName.lowercase(Locale.US).contains("maybank")) }
                 } else null
 
-            // Dynamic all-apps scope: process ANY package toggled ON in Auto-Track Settings (DB or SharedPreferences).
+            // Dynamic all-apps scope: process ANY package toggled ON in Auto-Track Settings (DB or SharedPreferences),
+            // plus known Malaysian finance packages unless explicitly disabled by the user.
+            val isExplicitlyDisabled = ruleForPkg != null && !ruleForPkg.isEnabled
             val isUserEnabled = sbn.packageName in enabledPackages || (isMaybankPkg && isMaybankEnabled)
             if (!isUserEnabled) {
-                // Only fall back to known finance presets if user hasn't configured any rules yet
-                if (allRules.isNotEmpty() || prefsEnabled.isNotEmpty()) return@launch
-                if (matchedFinance == null) return@launch
+                if (isExplicitlyDisabled || matchedFinance == null) {
+                    appendListenerLog(prefs, sbn.packageName, title, "SKIP_DISABLED")
+                    return@launch
+                }
             }
 
             val prefsWalletName = prefs.getString("wallet_map_${sbn.packageName}", null).orEmpty()
@@ -150,7 +155,11 @@ class DuitFlowNotificationListenerService : NotificationListenerService() {
                 packageName = sbn.packageName,
                 title = title,
                 body = body
-            ) ?: return@launch
+            )
+            if (parsedFromParser == null) {
+                appendListenerLog(prefs, sbn.packageName, "$title | $body".take(80), "SKIP_PARSER")
+                return@launch
+            }
 
             val parsed = TransactionItem(
                 id = UUID.randomUUID().toString(),
@@ -211,6 +220,7 @@ class DuitFlowNotificationListenerService : NotificationListenerService() {
                 accountName = displayChannel
             )
             repo.saveTransaction(finalTx)
+            appendListenerLog(prefs, sbn.packageName, "${finalTx.title} RM${String.format(Locale.US, "%.2f", finalTx.amount)} (${finalTx.accountName})", "SAVED")
             DuitFlowWidgetUpdater.refreshAll(applicationContext)
             DuitFlowNotificationHelper.notifyAutoTrackLogged(
                 applicationContext,
@@ -220,6 +230,15 @@ class DuitFlowNotificationListenerService : NotificationListenerService() {
                 isOwnTransfer
             )
         }
+    }
+
+    private fun appendListenerLog(prefs: android.content.SharedPreferences, pkg: String, summary: String, status: String) {
+        val time = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss"))
+        val cleanSummary = summary.replace("\n", " ").replace("|", " ").take(70)
+        val entry = "$time [$status] $pkg: $cleanSummary"
+        val prev = prefs.getString("listener_debug_log", "").orEmpty()
+        val lines = (listOf(entry) + prev.lines().filter { it.isNotBlank() }).take(15)
+        prefs.edit().putString("listener_debug_log", lines.joinToString("\n")).apply()
     }
 
     override fun onDestroy() {

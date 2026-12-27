@@ -3,7 +3,9 @@
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -27,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
@@ -52,6 +55,7 @@ private val priorityFinanceKeywords = listOf(
     "mae", "maybank",
     "cimb", "octo",
     "samsung pay", "samsung wallet", "spay", "samsung.android.spay",
+    "google wallet", "walletnfcrel",
     "gxbank", "gx bank",
     "setel",
     "shopee",
@@ -69,11 +73,24 @@ fun AutoTrackRulesScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var listenerActive by remember { mutableStateOf(isNotificationListenerEnabled(context)) }
+    val isXiaomiFamily = remember {
+        val m = Build.MANUFACTURER.lowercase(Locale.US)
+        m.contains("xiaomi") || m.contains("redmi") || m.contains("poco")
+    }
+    val powerMgr = remember { context.getSystemService(Context.POWER_SERVICE) as? PowerManager }
+    var isIgnoringBattery by remember {
+        mutableStateOf(powerMgr?.isIgnoringBatteryOptimizations(context.packageName) ?: true)
+    }
+    val prefs = remember { context.getSharedPreferences("duitflow_autotrack_prefs", Context.MODE_PRIVATE) }
+    var listenerDebugLog by remember { mutableStateOf(prefs.getString("listener_debug_log", "").orEmpty()) }
+    var showDebugLog by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 listenerActive = isNotificationListenerEnabled(context)
+                isIgnoringBattery = powerMgr?.isIgnoringBatteryOptimizations(context.packageName) ?: true
+                listenerDebugLog = prefs.getString("listener_debug_log", "").orEmpty()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -206,7 +223,108 @@ Text(if (listenerActive) "Manage" else "Enable Access", fontWeight = FontWeight.
 }
 }
 }
-item {
+            if (!isIgnoringBattery || isXiaomiFamily || !listenerActive) {
+                item {
+                    DuitCard(containerColor = SurfaceDark) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(Icons.Rounded.BatteryChargingFull, contentDescription = null, tint = AmberWarning, modifier = Modifier.size(20.dp))
+                                Text(
+                                    text = if (isXiaomiFamily) "Xiaomi / HyperOS Background Guide" else "Keep Auto-Track Running",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = TextPrimary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Text(
+                                text = if (isXiaomiFamily) {
+                                    "On Xiaomi / Redmi / POCO (HyperOS/MIUI): 1) Open App Info → Allow Restricted Settings (if Notification Access is greyed out), 2) Enable Autostart, 3) Set Battery Saver to No restrictions & allow background pop-up windows for widgets."
+                                } else {
+                                    "Set Battery usage to Unrestricted so Android does not kill Auto-Track in the background."
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextSecondary
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                OutlinedButton(
+                                    onClick = {
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                                    data = Uri.parse("package:${context.packageName}")
+                                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                                }
+                                            )
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Text("App Info", fontSize = 12.sp, color = TextPrimary)
+                                }
+                                if (!isIgnoringBattery) {
+                                    Button(
+                                        onClick = {
+                                            runCatching {
+                                                context.startActivity(
+                                                    Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+                                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                                    }
+                                                )
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                        colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = BackgroundDark),
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Text("Battery Settings", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            item {
+                DuitCard(containerColor = SurfaceDark) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    listenerDebugLog = prefs.getString("listener_debug_log", "").orEmpty()
+                                    showDebugLog = !showDebugLog
+                                },
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "Listener Activity Log",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = TextPrimary,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                if (showDebugLog) "Hide ▴" else "View ▾",
+                                color = EmeraldPrimary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        if (showDebugLog) {
+                            Text(
+                                text = listenerDebugLog.ifBlank { "No notifications received by listener yet." },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextSecondary
+                            )
+                        }
+                    }
+                }
+            }
+            item {
 OutlinedTextField(
 value = searchQuery,
 onValueChange = { searchQuery = it },

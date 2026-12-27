@@ -44,12 +44,12 @@ object NotificationPaymentParser {
     )
 
     private val confirmedExpensePattern = Regex(
-        """\b(paid|payment|bayar|pembayaran|debited|debit|spent|belanja|purchase|purchased|pembelian|berjaya|successful|completed|selesai|transferred|transfer|pindahan|pemindahan|sent|dihantar|deducted|ditolak|charged|caj|duitnow|qr|qrpay|scan\s*&\s*pay|card|paywave|contactless|keluar|pengeluaran|transaction|transaksi)\b""",
+        """\b(paid|payment|bayar|pembayaran|debited|debit|spent|belanja|purchase|purchased|pembelian|berjaya|successful|completed|selesai|transferred|transfer|pindahan|pemindahan|sent|dihantar|deducted|deduction|ditolak|penolakan|charged|caj|duitnow|qr|qrpay|scan\s*&\s*pay|card|kad|visa|mastercard|amex|mydebit|paywave|contactless|used|digunakan|authorised|authorized|withdrawn|withdrawal|pengeluaran|keluar|toll|tol|rfid|parking|transit|fare|checkout|order|autodebit|auto[- ]?debit|transaction|transaksi)\b""",
         RegexOption.IGNORE_CASE
     )
 
     private val confirmedIncomePattern = Regex(
-        """\b(received|terima|diterima|credited|kredit|masuk|top\s*up|top-up|tambah\s+nilai|reload|refund|refunded|bayaran\s+balik)\b""",
+        """\b(received|terima|diterima|credited|kredit|masuk|top\s*up|top-up|tambah\s+nilai|reload|refund|refunded|bayaran\s+balik|salary|gaji|dividend|dividen|hibah|payout|deposit)\b""",
         RegexOption.IGNORE_CASE
     )
 
@@ -63,7 +63,7 @@ object NotificationPaymentParser {
         if (hardPromoPatterns.any { it.containsMatchIn(fullText) }) return true
         if (softPromoPatterns.any { it.containsMatchIn(fullText) }) {
             val hasHardReceipt = Regex(
-                """\b(you\s+paid|you\s+spent|you\s+received|paid\s+(?:to|at)|payment\s+(?:of|to|at)|bayaran\s+(?:rm|myr)|pembayaran\s+(?:rm|myr)|debited|credited|telah\s+ditolak|diterima|transferred\s+(?:to|from))\b""",
+                """\b(you\s+paid|you\s+spent|you\s+received|paid\s+(?:to|at)|payment\s+(?:of|to|at)|purchase|pembelian|bayaran|pembayaran|debited|credited|telah\s+ditolak|diterima|transferred|berjaya|successful|completed|visa|mastercard|duitnow)\b""",
                 RegexOption.IGNORE_CASE
             ).containsMatchIn(fullText)
             if (!hasHardReceipt) return true
@@ -86,7 +86,10 @@ object NotificationPaymentParser {
 
         val isIncome = confirmedIncomePattern.containsMatchIn(combined)
         val isExpense = confirmedExpensePattern.containsMatchIn(combined)
-        if (!isIncome && !isExpense) return null
+        // Also allow if the notification comes from a known/enabled finance app and contains a valid RM/MYR amount
+        // without OTP or promo keywords (e.g. "MAE: RM 12.50 at Kopi Saigon" or "RM 15.00 • Visa 1234").
+        val hasRmAmount = Regex("""(?i)\b(?:RM|MYR)\s*[0-9]""").containsMatchIn(combined)
+        if (!isIncome && !isExpense && !hasRmAmount) return null
 
         val amount = amountRegex.find(combined)
             ?.groupValues?.getOrNull(1)
@@ -127,6 +130,7 @@ object NotificationPaymentParser {
             pkg.contains("tng") -> "TNG eWallet"
             pkg.contains("cimb") -> "CIMB"
             pkg.contains("spay") || pkg.contains("samsung") -> "Samsung Pay"
+            pkg.contains("walletnfcrel") || pkg.contains("google.android.apps.wallet") -> "Google Wallet"
             pkg.contains("gx") -> "GXBank"
             pkg.contains("setel") -> "Setel"
             pkg.contains("shopee") -> "ShopeePay"

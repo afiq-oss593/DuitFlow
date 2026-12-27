@@ -154,5 +154,16 @@ class Phase2ParsersTest {
         )
         assertNotNull(receiptWithPointsFooter)
         assertEquals(18.00, receiptWithPointsFooter!!.amount, 0.001)
+
+        val googleWalletTap = NotificationPaymentParser.parse(
+            appName = "Google Wallet",
+            packageName = "com.google.android.apps.walletnfcrel",
+            title = "SUBWAY",
+            body = "RM 15.90 • Visa •••• 1234"
+        )
+        assertNotNull(googleWalletTap)
+        assertEquals(TransactionType.EXPENSE, googleWalletTap!!.type)
+        assertEquals(15.90, googleWalletTap.amount, 0.001)
+        assertEquals("Google Wallet Debit", googleWalletTap.channelLabel)
     }
 }
